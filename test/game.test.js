@@ -152,3 +152,15 @@ test('events reach the audio hook: catch, star, combo path via real play', () =>
   assert.ok(audio.calls.includes('fling'));
   assert.ok(audio.calls.includes('catch'));
 });
+
+test('resizing the view during play pauses; same size does not; title unaffected', () => {
+  const g = mk();
+  g.setView(900, 520);
+  assert.equal(g.paused, false);
+  g.press();
+  g.setView(900, 520);
+  assert.equal(g.paused, false);
+  g.setView(800, 500);
+  assert.equal(g.paused, true);
+  assert.equal(g.view.w, 800);
+});

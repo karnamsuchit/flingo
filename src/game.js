@@ -26,7 +26,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
       g._acc = 0; g._press = false; g.fx = [];
       newSim();
     },
-    setView(w, h) { g.view.w = w; g.view.h = h; if (g.sim) setView(g.sim, w, h); },
+    setView(w, h) { const changed = w !== g.view.w || h !== g.view.h; if (changed) g.pause(); g.view.w = w; g.view.h = h; if (g.sim) setView(g.sim, w, h); },
     press() {
       if (audio && audio.unlock) audio.unlock();
       if (g.state === 'title') startRun();
