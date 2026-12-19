@@ -164,3 +164,26 @@ test('resizing the view during play pauses; same size does not; title unaffected
   assert.equal(g.paused, true);
   assert.equal(g.view.w, 800);
 });
+
+test('first three deaths are counted in storage and flagged for a friendly message', () => {
+  const storage = memStore();
+  const g = mk({ storage });
+  for (let i = 1; i <= 4; i++) {
+    g.press(); killNow(g);
+    assert.equal(g.state, 'over');
+    assert.equal(g.deaths, i);
+    assert.equal(g.friendlyOver, i <= 3);
+    assert.equal(storage.m['flingo.deaths'], String(i));
+    frames(g, 60);
+  }
+  const g2 = mk({ storage });
+  assert.equal(g2.deaths, 4);
+});
+
+test('death count survives storage failure', () => {
+  const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  const g = mk({ storage: bad });
+  g.press(); killNow(g);
+  assert.equal(g.deaths, 1);
+  assert.equal(g.friendlyOver, true);
+});

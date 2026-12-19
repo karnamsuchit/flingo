@@ -337,8 +337,8 @@ export function createRenderer(canvas) {
 
     ctx.setTransform(R.dpr * R.scale, 0, 0, R.dpr * R.scale, R.dpr * (R.w / 2 - cx * R.scale + shx), R.dpr * (R.h / 2 - cy * R.scale + shy));
     const w = sim.world, cur = sp.planetId, tm = sim.time;
-    // tutorial hint: dotted tangent from the spark while on the first planet
-    if (sp.mode === 'orbit' && cur === 0 && game.state !== 'over') {
+    // tutorial hint: dotted tangent from the spark on the teaching planets (0-2)
+    if (sp.mode === 'orbit' && cur < C.TEACH_PLANETS && game.state !== 'over') {
       const vx = -Math.sin(sp.angle) * sp.dir, vy = Math.cos(sp.angle) * sp.dir;
       ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([2, 10]); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(sp.x + vx * 360, sp.y + vy * 360); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';

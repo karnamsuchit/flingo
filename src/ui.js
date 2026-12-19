@@ -45,10 +45,11 @@ export function drawUI(ctx, game, w, h, now) {
   const small = Math.min(w, h) < 520;
   if (game.state === 'title') {
     glowText(ctx, 'FLINGO', w / 2, h * 0.2, small ? 54 : 84, '#ffe9a8');
-    text(ctx, 'TAP to fling. Land on the next planet.', w / 2, h * 0.2 + (small ? 30 : 44), small ? 15 : 20, 'rgba(255,255,255,0.85)', 'center', 'normal');
+    text(ctx, 'Tap to let go. Catch the next planet.', w / 2, h * 0.2 + (small ? 30 : 44), small ? 15 : 20, 'rgba(255,255,255,0.85)', 'center', 'normal');
     const pulse = 0.65 + 0.35 * Math.sin(now * 4);
     text(ctx, 'TAP / SPACE to play', w / 2, h * 0.86, small ? 22 : 30, `rgba(255,255,255,${pulse})`);
     text(ctx, 'BEST ' + game.best, w / 2, h * 0.86 + 32, 16, 'rgba(255,255,255,0.6)');
+    text(ctx, 'V: shake on/off   M: mute', w / 2, h - 14, 13, 'rgba(255,255,255,0.45)', 'center', 'normal');
     drawButtons(ctx, w, game, muted, false);
     return;
   }
@@ -82,6 +83,7 @@ export function drawUI(ctx, game, w, h, now) {
     if (game.newBest) glowText(ctx, 'NEW BEST!', w / 2, y + 102, 26, '#ffd95a');
     else text(ctx, 'BEST ' + game.best, w / 2, y + 102, 22, 'rgba(255,255,255,0.7)');
     text(ctx, 'seed ' + game.seed, w / 2, y + 128, 14, 'rgba(255,255,255,0.45)', 'center', 'normal');
+    if (game.friendlyOver) text(ctx, 'Almost! Let go when the dotted line points at the next planet.', w / 2, y + 150, small ? 14 : 17, 'rgba(255,233,168,0.9)', 'center', 'normal');
     text(ctx, 'TAP to retry', w / 2, y + 176, 28, `rgba(255,255,255,${0.65 + 0.35 * Math.sin(now * 5)})`);
   }
 }

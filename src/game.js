@@ -11,17 +11,21 @@ export function loadBest(storage) {
     return typeof v === 'string' && /^\d{1,9}$/.test(v) ? Number(v) : 0;
   } catch { return 0; }
 }
+const DKEY = 'flingo.deaths';
+function loadDeaths(storage) {
+  try { const v = storage.getItem(DKEY); return typeof v === 'string' && /^\d{1,6}$/.test(v) ? Number(v) : 0; } catch { return 0; }
+}
 function saveBest(storage, n) { try { storage.setItem(KEY, String(n)); } catch { /* play without saving */ } }
 
 export function createGame({ storage = null, view, audio = null, seedParam = null, rand = Math.random }) {
   const fixed = parseSeed(seedParam);
   const g = {
-    state: 'title', paused: false, sim: null, best: 0, newBest: false, overT: 0, gameoverSent: false,
+    state: 'title', paused: false, sim: null, best: 0, deaths: 0, friendlyOver: false, newBest: false, overT: 0, gameoverSent: false,
     view: { w: view.w, h: view.h }, fx: [], seed: 0, _acc: 0, _press: false,
     get score() { return g.sim ? scoreOf(g.sim) : 0; },
 
     init() {
-      g.best = loadBest(storage);
+      g.best = loadBest(storage); g.deaths = loadDeaths(storage); g.friendlyOver = false;
       g.state = 'title'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false;
       g._acc = 0; g._press = false; g.fx = [];
       newSim();
@@ -57,6 +61,8 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
   function startRun() { newSim(); g.state = 'play'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false; g._acc = 0; g._press = false; }
   function die() {
     g.state = 'over'; g.overT = 0; g._press = false;
+    g.deaths += 1; g.friendlyOver = g.deaths <= 3;
+    try { storage.setItem(DKEY, String(g.deaths)); } catch { /* play without saving */ }
     const s = scoreOf(g.sim);
     g.newBest = s > g.best;
     if (g.newBest) { g.best = s; saveBest(storage, s); }
