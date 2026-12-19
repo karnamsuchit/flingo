@@ -76,6 +76,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
   function emit(events) {
     for (const e of events) {
       g.fx.push(e);
+      if (e.type === 'secondwind' && audio) { audio.play('catch', e); continue; }
       if (audio && audio.NAMES && audio.NAMES.includes(e.type)) audio.play(e.type, e);
       else if (audio && !audio.NAMES && e.type !== 'chainlost') audio.play(e.type, e);
     }

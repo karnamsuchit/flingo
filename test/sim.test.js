@@ -102,7 +102,7 @@ test('re-catching an already caught planet does not score again', () => {
 });
 
 test('flinging away from everything ends the run in the void', () => {
-  const sim = createSim({ seed: 1, view: VIEW });
+  const sim = createSim({ seed: 1, view: VIEW }); sim.shield = 0;
   setAngle(sim, Math.PI / 2); // at the bottom moving left: heads away from planet 1
   stepSim(sim, DT, true);
   const ev = run(sim, 4);
@@ -242,4 +242,70 @@ test('camera y leans toward the next planet; reduced motion leans less', () => {
   sim.camBias = 0.25;
   run(sim, 3);
   assert.ok(Math.abs(sim.camera.y - (p[0].y + 0.25 * 300)) < 2);
+});
+
+// ---- second wind (shield) ----
+function voidOut(sim) { Object.assign(sim.spark, { mode: 'fling', x: sim.spark.x + 5000, y: sim.spark.y, vx: 0, vy: 0 }); }
+
+test('run starts with one shield charge', () => {
+  assert.equal(createSim({ seed: 1, view: VIEW }).shield, 1);
+});
+
+test('first void exit is rescued: eased pull into orbit, chain reset, shield spent, no death', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  sim.combo.chain = 3;
+  voidOut(sim);
+  const ev = stepSim(sim, DT, false);
+  assert.equal(sim.dead, false);
+  assert.equal(sim.shield, 0);
+  assert.equal(sim.combo.chain, 0);
+  assert.ok(types(ev).includes('secondwind'));
+  assert.equal(sim.spark.mode, 'rescue');
+  const x0 = sim.spark.x;
+  stepSim(sim, DT, false);
+  assert.ok(Math.abs(sim.spark.x - x0) < 60, 'no hard teleport');
+  const all = run(sim, 0.8);
+  assert.equal(sim.spark.mode, 'orbit');
+  assert.equal(sim.dead, false);
+  const p = sim.world.planets[sim.spark.planetId];
+  assert.ok(Math.abs(Math.hypot(sim.spark.x - p.x, sim.spark.y - p.y) - (p.r + C.ORBIT_OFFSET)) < 30);
+});
+
+test('press is ignored during rescue; second void exit kills', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  voidOut(sim); stepSim(sim, DT, false);
+  stepSim(sim, DT, true);
+  assert.equal(sim.spark.mode, 'rescue');
+  run(sim, 0.8);
+  voidOut(sim); run(sim, 0.1);
+  assert.equal(sim.dead, true);
+  assert.equal(sim.deathReason, 'void');
+});
+
+test('hazards still kill (shield does not cover rocks)', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  sim.world.ensure(8);
+  const gap = sim.world.gaps[1];
+  gap.rocks.push({ id: 'r', x: sim.spark.x, y: sim.spark.y, r: 20, ring: false, kind: 'rock', grazed: false });
+  stepSim(sim, DT, false);
+  assert.equal(sim.dead, true);
+  assert.equal(sim.deathReason, 'rock');
+});
+
+test('shield is re-earned at a 5-chain, capped at 1', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  voidOut(sim); stepSim(sim, DT, false); run(sim, 0.8);
+  assert.equal(sim.shield, 0);
+  const w = sim.world; w.ensure(20);
+  let refills = 0;
+  for (let i = 0; i < 6; i++) {
+    const pl = w.planets[sim.spark.planetId + 1 + (i % 2)];
+    Object.assign(sim.spark, { mode: 'fling', x: pl.x, y: pl.y, vx: 0, vy: 0, lock: 0 });
+    Object.assign(sim.spark, { mode: 'fling', x: pl.x, y: pl.y, vx: 0, vy: 0, lock: 0 }); sim.camera.x = pl.x; sim.camera.y = pl.y;
+    const ev = stepSim(sim, DT, false);
+    refills += ev.filter((e) => e.type === 'shieldrefill').length;
+    if (i < 4) assert.equal(sim.shield, 0);
+  }
+  assert.equal(sim.shield, 1);
+  assert.equal(refills, 1);
 });

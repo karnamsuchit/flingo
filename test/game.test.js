@@ -10,7 +10,7 @@ const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls
 const mk = (opts = {}) => createGame({ storage: memStore(), view: { w: 1000, h: 600 }, audio: spyAudio(), rand: () => 0.25, ...opts });
 const frames = (g, n, dt = 1 / 60) => { for (let i = 0; i < n; i++) g.advance(dt); };
 function killNow(g) {
-  const s = g.sim.spark;
+  g.sim.shield = 0; const s = g.sim.spark;
   Object.assign(s, { mode: 'fling', x: 5000, y: 5000, vx: 0, vy: 0 });
   frames(g, 2);
 }
@@ -186,4 +186,15 @@ test('death count survives storage failure', () => {
   g.press(); killNow(g);
   assert.equal(g.deaths, 1);
   assert.equal(g.friendlyOver, true);
+});
+
+test('second wind plays the catch cue and does not end the run', () => {
+  const audio = spyAudio();
+  const g = mk({ audio });
+  g.press();
+  Object.assign(g.sim.spark, { mode: 'fling', x: 5000, y: 5000, vx: 0, vy: 0 });
+  frames(g, 2);
+  assert.equal(g.state, 'play');
+  assert.ok(g.fx.some((e) => e.type === 'secondwind'));
+  assert.ok(audio.calls.includes('catch'));
 });

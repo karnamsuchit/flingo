@@ -18,7 +18,7 @@ export function createSim({ seed, view }) {
   const sim = {
     seed, world, view: { w: view.w, h: view.h }, time: 0, dead: false, deathReason: null,
     spark: { x: q.x, y: q.y, vx: 0, vy: 0, mode: 'orbit', angle: START_ANGLE, dir: 1, orbitR: R, planetId: 0, lock: 0 },
-    combo: createCombo(), bonus: 0, forward: 0, level: 0, camBias: 0.4, camera: { x: 0, y: 0 },
+    combo: createCombo(), bonus: 0, forward: 0, level: 0, shield: 1, camBias: 0.4, camera: { x: 0, y: 0 },
   };
   p0.caught = true;
   snapCamera(sim);
@@ -44,6 +44,41 @@ function kill(sim, reason, ev) {
   ev.push({ type: 'hit', x: sim.spark.x, y: sim.spark.y, reason });
 }
 
+const RESCUE_TIME = 0.6; // s, eased pull back into orbit
+const SHIELD_CHAIN = 5; // chain needed to re-earn the shield (cap 1)
+const smooth = (t) => t * t * (3 - 2 * t);
+
+// Second wind: the first void exit pulls the spark back to the nearest live planet instead of dying.
+function tryRescue(sim, ev) {
+  const s = sim.spark, w = sim.world;
+  if (sim.shield < 1) return false;
+  let best = null, bd = Infinity;
+  for (let i = Math.max(0, s.planetId - 2); i <= s.planetId + 1; i++) {
+    const p = w.planets[i];
+    if (!p || p.gone || !p.ring) continue;
+    const d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd) { best = p; bd = d; }
+  }
+  if (!best) return false;
+  sim.shield = 0; sim.combo.chain = 0; sim.combo.linger = 0;
+  const ang = Math.atan2(s.y - best.y, s.x - best.x);
+  s.rescue = { t: 0, fx: s.x, fy: s.y, planet: best, angle: ang };
+  s.mode = 'rescue'; s.vx = s.vy = 0; s.planetId = best.id; s.lock = 0;
+  ev.push({ type: 'secondwind', x: best.x, y: best.y });
+  return true;
+}
+function stepRescue(sim, dt, ev) {
+  const s = sim.spark, r = s.rescue, p = r.planet, R = p.r + C.ORBIT_OFFSET;
+  r.t += dt;
+  const k = smooth(Math.min(1, r.t / RESCUE_TIME));
+  const tx = p.x + Math.cos(r.angle) * R, ty = p.y + Math.sin(r.angle) * R;
+  s.x = r.fx + (tx - r.fx) * k; s.y = r.fy + (ty - r.fy) * k;
+  if (r.t >= RESCUE_TIME) {
+    s.mode = 'orbit'; s.angle = r.angle; s.orbitR = R; s.rescue = null; p.age = 0;
+    ev.push({ type: 'rescued', x: s.x, y: s.y });
+  }
+}
+
 function doFling(sim, ev, forced) {
   const s = sim.spark, v = tangentVel(s.angle, s.dir, paramsFor(sim.level).fling);
   s.vx = v.vx; s.vy = v.vy; s.mode = 'fling'; s.lock = C.LOCKOUT;
@@ -66,6 +101,7 @@ function doCatch(sim, planet, ev) {
     e.chain = sim.combo.chain; e.mult = multiplier(sim.combo.chain);
     e.points = catchPoints(sim.combo.chain);
     sim.bonus += e.points;
+    if (sim.combo.chain >= SHIELD_CHAIN && sim.shield < 1) { sim.shield = 1; ev.push({ type: 'shieldrefill', x: planet.x, y: planet.y }); }
     ev.push(e);
     if (e.mult > before) ev.push({ type: 'combo', x: planet.x, y: planet.y, mult: e.mult, chain: e.chain });
   } else ev.push(e);
@@ -85,6 +121,7 @@ export function stepSim(sim, dt, press) {
 
   if (s.mode === 'orbit') w.planets[s.planetId].age += dt;
   // player fling first, so a same-frame crumble ejection never double-flings
+  if (s.mode === 'rescue') press = false;
   if (press && s.mode === 'orbit') doFling(sim, ev, false);
 
   if (s.mode === 'orbit') {
@@ -100,6 +137,8 @@ export function stepSim(sim, dt, press) {
       ev.push({ type: 'crumble', x: planet.x, y: planet.y, r: planet.r });
       doFling(sim, ev, true);
     }
+  } else if (s.mode === 'rescue') {
+    stepRescue(sim, dt, ev);
   } else {
     s.x += s.vx * dt; s.y += s.vy * dt;
   }
@@ -120,7 +159,7 @@ export function stepSim(sim, dt, press) {
   }
 
   const mult = multiplier(sim.combo.chain);
-  for (let g = Math.max(1, s.planetId - 1); g <= s.planetId + 2; g++) {
+  for (let g = Math.max(1, s.planetId - 1); s.mode !== 'rescue' && g <= s.planetId + 2; g++) {
     const gap = w.gaps[g];
     if (!gap) continue;
     for (const st of gap.stars) {
@@ -147,7 +186,9 @@ export function stepSim(sim, dt, press) {
   }
 
   const cp = w.planets[s.planetId];
-  if (isVoid(s.x, s.y, cp, viewRect(sim))) { kill(sim, 'void', ev); return ev; }
+  if (s.mode !== 'rescue' && isVoid(s.x, s.y, cp, viewRect(sim))) {
+    if (!tryRescue(sim, ev)) { kill(sim, 'void', ev); return ev; }
+  }
 
   const t = camTarget(sim), k = 1 - Math.exp(-4 * dt);
   sim.camera.x += (t.x - sim.camera.x) * k;
