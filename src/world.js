@@ -21,10 +21,12 @@ export function reachableAngles(from, to, dir, rocks = []) {
     if (t === null || t > C.VOID_DIST - R) continue;
     const ex = p.x + vx * t, ey = p.y + vy * t;
     if (rocks.some((r) => pointSegDist(r.x, r.y, p.x, p.y, ex, ey) <= r.r + C.SPARK_R)) continue;
-    out.push({ th, p, v: { x: vx, y: vy }, t });
+    out.push({ th, p, v: { x: vx, y: vy }, t, miss: pointSegDist(to.x, to.y, p.x, p.y, p.x + vx * (t + ring), p.y + vy * (t + ring)) });
   }
   return out;
 }
+// The launch that aims best at the planet centre; used for stars and as the nominal path.
+export const bestAim = (list) => list.reduce((b, c) => (!b || c.miss < b.miss ? c : b), null);
 export const reachable = (from, to, dir, rocks) => reachableAngles(from, to, dir, rocks).length;
 
 export function asteroidPos(a, t) {
@@ -92,8 +94,7 @@ export function createWorld(seed) {
     return [a, b].every((p) => Math.hypot(x - p.x, y - p.y) >= p.r + C.ORBIT_OFFSET + rad + C.SPARK_R + 3);
   }
   function pathOf(from, to, side, rocks) {
-    const list = reachableAngles(from, to, side, rocks);
-    return list.length ? list[Math.floor(list.length / 2)] : null;
+    return bestAim(reachableAngles(from, to, side, rocks));
   }
   const along = (path, f) => ({ x: path.p.x + path.v.x * path.t * f, y: path.p.y + path.v.y * path.t * f, v: path.v });
 
@@ -101,7 +102,7 @@ export function createWorld(seed) {
     const path = pathOf(from, to, side, rocks);
     const gap = { stars: [], rocks, asteroid: null, comet: null };
     if (!path) return gap;
-    const n = rng.int(3, 5);
+    const n = Math.min(rng.int(3, 5), Math.max(1, Math.floor((path.t * 0.6) / 28) + 1)); // keep stars ~28 px apart
     for (let k = 0; k < n; k++) {
       const f = 0.25 + (0.6 * k) / Math.max(1, n - 1);
       const q = along(path, f);
