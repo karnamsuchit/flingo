@@ -42,11 +42,12 @@ let last = performance.now();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
 function frame(ts) {
   const dt = (ts - last) / 1000; last = ts;
-  game.advance(dt);
+  game.advance(dt * renderer.timeScale(Math.min(dt, 0.05))); // hit-stop slow-mo
   game.muted = audio.isMuted();
   audio.setScene(game.state, game.paused);
   renderer.draw(game, ts / 1000);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__flingo = { game }; // debugging / headless checks
+window.addEventListener("keydown", (e) => { if (e.key === "v" || e.key === "V") renderer.toggleShake(); }); // screen-shake toggle
+window.__flingo = { game, renderer }; // debugging / headless checks

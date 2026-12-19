@@ -24,3 +24,12 @@ Key decisions:
 - M key handled inside audio.js (window keydown). Mute persists in 'flingo.muted', same key main.js already uses.
 Tests: node --test passes (91 total, 7 in audio.test.js). Fake AudioContext covers unlock timing and music state.
 Unsure / not done: not tested in a real browser (iOS unlock, visibility resume). Loudness set by ear, not measured. Star pitch holds at the top of the climb instead of wrapping.
+
+## 2026-12-20 | gd-feel-engineer | Game feel pass (render + fx)
+Files: src/fx.js (new, pure), test/fx.test.js (12 tests), src/render.js (rewritten feel layer), src/main.js (hit-stop time scale, V key shake toggle, renderer exposed on window.__flingo), docs/shots/{title,play,over}.png.
+Added effects (one list, each in render.js consume()/draw): speed-stretched additive spark trail; additive glow sprites (replace shadowBlur); catch double ring-pulse + cyan/warm bursts + score float; combo pop text scaled by multiplier with overshoot; graze sparkle + 75 ms hit-stop at 0.12x + white flash; star sparkle + ring + "+10" float; crumble fragments (rotating chunks) + dust + shake; growing jagged cracks that glow orange in the warning; death explosion (70+ sparks, fragments, 2 rings, red flash, shake); camera lead (smoothed, max 140 px); 4-layer twinkling parallax starfield; vignette; palette drifting from indigo to magenta over levels 0-12.
+Perf: pools capped (520 particles, 12 rings, 14 popups), typed arrays, adaptive quality (halves bursts/halos when draw EMA > 6 ms).
+Accessibility: prefers-reduced-motion disables shake, flashes, hit-stop, camera lead, twinkle, halves bursts (verified headless: shake/flash 0). V toggles shake (flingo.shake in localStorage).
+Perf evidence (headless Chrome, CPU 6x throttle, seed 7): baseline p95 14.0 / p99 14.0 ms, 10-11 frames >20 ms; final p95 14.0 / p99 20.8, 16-22 frames >20 ms. Unthrottled: p99 7.1 ms both, 1 frame >20 ms. So a small regression remains only under 6x throttling at 144 Hz vsync; draw cost 5.5 ms base vs ~5.6 ms final at 6x.
+Decisions: hit-stop needs main.js to scale dt (game logic untouched). Cut starfield density and batched trail strokes after profiling showed starfield ~0.8 ms, halos ~0.4 ms, particles ~0.4 ms (6x).
+Unsure: real phone not tested; hit-stop 0.12x and shake strengths are by eye; the draw timing numbers are noisy (about +-0.4 ms) because the audio agent worked concurrently.

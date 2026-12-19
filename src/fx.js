@@ -119,8 +119,8 @@ export function paletteAt(level) {
 
 // Parallax layers (far -> near): factor of camera motion, star size, alpha, stars per cell, twinkle speed.
 export const STAR_LAYERS = Object.freeze([
-  { f: 0.04, size: 0.9, a: 0.30, n: 4, tw: 0.6 },
-  { f: 0.10, size: 1.3, a: 0.45, n: 3, tw: 0.9 },
+  { f: 0.04, size: 0.9, a: 0.30, n: 2, tw: 0.6 },
+  { f: 0.10, size: 1.3, a: 0.45, n: 2, tw: 0.9 },
   { f: 0.22, size: 1.8, a: 0.65, n: 2, tw: 1.3 },
   { f: 0.42, size: 2.6, a: 0.85, n: 1, tw: 1.8 },
 ]);
