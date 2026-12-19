@@ -39,6 +39,15 @@ function drawButtons(ctx, w, game, muted, showPause) {
   });
 }
 
+function drawShield(ctx, x, y, shield, game) {
+  const pulse = game.pulseT > 0 && !game.reduced ? 1 + 0.6 * Math.sin((game.pulseT / 0.6) * Math.PI) : 1;
+  ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse);
+  ctx.lineWidth = 2; ctx.strokeStyle = shield ? '#8fe3ff' : 'rgba(255,255,255,0.3)';
+  ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+  if (shield) { ctx.fillStyle = '#8fe3ff'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
 export function drawUI(ctx, game, w, h, now) {
   ctx.textBaseline = 'alphabetic';
   const muted = game.muted;
@@ -67,6 +76,8 @@ export function drawUI(ctx, game, w, h, now) {
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(16, 78, 190, 4);
     ctx.fillStyle = left < 0.3 ? '#ff7a7a' : '#8fd6ff'; ctx.fillRect(16, 78, 190 * left, 4);
   }
+  drawShield(ctx, w / 2, small ? 70 : 76, sim.shield, game);
+  if (game.windT > 0 && game.state === 'play') glowText(ctx, 'Second wind!', w / 2, h * 0.3, small ? 34 : 46, '#8fe3ff');
   text(ctx, 'BEST ' + game.best, w - 16, 24, 14, 'rgba(255,255,255,0.55)', 'right');
   drawButtons(ctx, w, game, muted, game.state === 'play');
 

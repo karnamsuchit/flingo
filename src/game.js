@@ -20,14 +20,14 @@ function saveBest(storage, n) { try { storage.setItem(KEY, String(n)); } catch {
 export function createGame({ storage = null, view, audio = null, seedParam = null, rand = Math.random }) {
   const fixed = parseSeed(seedParam);
   const g = {
-    state: 'title', paused: false, sim: null, best: 0, reduced: false, deaths: 0, friendlyOver: false, newBest: false, overT: 0, gameoverSent: false,
+    state: 'title', paused: false, sim: null, best: 0, windT: 0, pulseT: 0, reduced: false, deaths: 0, friendlyOver: false, newBest: false, overT: 0, gameoverSent: false,
     view: { w: view.w, h: view.h }, fx: [], seed: 0, _acc: 0, _press: false,
     get score() { return g.sim ? scoreOf(g.sim) : 0; },
 
     init() {
       g.best = loadBest(storage); g.deaths = loadDeaths(storage); g.friendlyOver = false;
       g.state = 'title'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false;
-      g._acc = 0; g._press = false; g.fx = [];
+      g._acc = 0; g._press = false; g.fx = []; g.windT = 0; g.pulseT = 0;
       newSim();
     },
     setReducedMotion(r) { g.reduced = !!r; if (g.sim) g.sim.camBias = g.reduced ? 0.25 : 0.4; },
@@ -43,6 +43,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
     togglePause() { if (g.paused) g.resume(); else g.pause(); },
     advance(frameSeconds) {
       const dt = Math.min(Math.max(frameSeconds, 0), C.MAX_FRAME);
+      g.windT = Math.max(0, g.windT - dt); g.pulseT = Math.max(0, g.pulseT - dt);
       if (g.state === 'over') { overTick(dt); return; }
       if (g.paused) return;
       g._acc += dt;
@@ -60,7 +61,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
     g.sim = createSim({ seed: g.seed, view: g.view });
     if (g.reduced) g.sim.camBias = 0.25;
   }
-  function startRun() { newSim(); g.state = 'play'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false; g._acc = 0; g._press = false; }
+  function startRun() { newSim(); g.state = 'play'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false; g._acc = 0; g._press = false; g.windT = 0; g.pulseT = 0; }
   function die() {
     g.state = 'over'; g.overT = 0; g._press = false;
     g.deaths += 1; g.friendlyOver = g.deaths <= 3;
@@ -76,6 +77,8 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
   function emit(events) {
     for (const e of events) {
       g.fx.push(e);
+      if (e.type === 'secondwind') g.windT = 1.5;
+      if (e.type === 'shieldrefill') g.pulseT = 0.6;
       if (e.type === 'secondwind' && audio) { audio.play('catch', e); continue; }
       if (audio && audio.NAMES && audio.NAMES.includes(e.type)) audio.play(e.type, e);
       else if (audio && !audio.NAMES && e.type !== 'chainlost') audio.play(e.type, e);

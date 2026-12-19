@@ -16,6 +16,9 @@ Vanilla JS ES modules + canvas. No build step, no dependencies, no external asse
 - Shell (browser only): render.js, ui.js, main.js, audio.js (stub hook), input.js createInput
 - Tuning constants: src/config.js. Difficulty table: src/difficulty.js (GDD section 6).
 
+## Second wind
+sim.shield (1 at start) rescues the first void exit (src/sim.js tryRescue, spark.mode 'rescue'); re-earned at chain 5. Events: secondwind, rescued, shieldrefill. Hazard hits still kill. See GDD section 5b.
+
 ## Conventions
 - Rules never live in render/ui/main. Add rules to a pure module with a test first (red, then green).
 - Fixed timestep C.DT = 1/120; frame dt clamped to 50 ms. Movement is always dt-based.

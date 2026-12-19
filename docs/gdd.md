@@ -43,6 +43,9 @@ Platform: browser, desktop + phone. Vanilla JS ES modules + canvas, no build ste
 - Catch: `100 * mult`. Graze: `+50 * mult`. Distance: +1 per 10 px forward (unmultiplied). Star: +10.
 - Level `L = min(12, floor(forward_px / 500))` [gate]. Best score in localStorage `flingo.best`.
 
+## 5b. Second wind (shield) [added 2026-12-20, Manager decision]
+The run starts with 1 shield charge (pip under the score). The first time the spark would die by leaving the play area (void/offscreen), it is eased back over 0.6 s into orbit around the nearest live planet among the previous two, current or next. Chain resets to 0, the charge is spent, the catch cue plays, the banner "Second wind!" shows and press input is ignored while it eases. Rocks, asteroids and comets still kill. A charge is re-earned when the chain reaches 5 (cap 1) with a pip pulse. Constants: RESCUE_TIME 0.6, SHIELD_CHAIN 5 in src/sim.js. Reason: playtest showed naive tapping died in the first planets with no recovery.
+
 ## 6. Difficulty ramp (by L; linear interpolation between rows) [curve]
 | L | Gap | Planet r | Catch band | Fling speed | Crumble s | Hazards per gap |
 |---|---|---|---|---|---|---|

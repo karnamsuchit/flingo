@@ -109,6 +109,12 @@ export function createRenderer(canvas) {
           doShake(4, 0.12);
           if (e.points) popup(e.x, e.y - 110, '+' + e.points, 'rgb(200,240,255)', Math.max(1, e.mult || 1) > 1 ? 1.15 : 1);
           break;
+        case 'secondwind':
+          ring(e.x, e.y, 80, 340, 0.6, 4, CYAN); sparkle(e.x, e.y, 26, 260, 0.7, 7, CYAN); doFlash(0.15, 0.2, '143,227,255');
+          break;
+        case 'shieldrefill':
+          ring(e.x, e.y, 60, 200, 0.4, 3, CYAN, 0.8); sparkle(e.x, e.y, 10, 150, 0.5, 6, WHITE);
+          break;
         case 'combo':
           popup(e.x, e.y - 150, 'x' + e.mult, 'rgb(255,210,90)', 1.6 * (e.mult || 2) / 2 + 0.2, 55);
           sparkle(e.x, e.y - 130, 6 + 2 * (e.mult || 2), 200, 0.6, 7, GOLD);

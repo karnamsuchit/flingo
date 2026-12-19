@@ -43,3 +43,10 @@ Got wrong / unsure:
 - Rock test relaxed: with MIN_PATHS 6 the forced first rock can be rejected, so it now arrives within 3 gaps.
 - Camera lean is untested visually at L9+ (no human play); only unit and bot checked. Bot data came from the playtest scratchpad, not the repo.
 - Playtest suggested "dotted line points at the ring" copy; used the Manager's wording. Dotted line is fixed-length 360 px, not fading.
+
+## 2026-12-20 gd-gameplay-programmer: second wind (shield)
+Files: src/sim.js (tryRescue, stepRescue, shield, refill), game.js (windT, pulseT, audio cue), ui.js (pip, banner), render.js (fx), tests, GDD 5b, CLAUDE.md, docs/shots/{hud-shield,second-wind}.png.
+Decisions: rescue target = nearest live ringed planet among ids planetId-2..+1; spark eases 0.6 s on smoothstep to the orbit point facing where it left; hazards and presses ignored during rescue; chain resets; refill when a catch brings chain to >= 5 with shield 0. Audio reuses 'catch'.
+Results (bots, 300 runs): naive 0.3-1s median planets 2 -> 3, diedBeforeP3 0.58 -> 0.42, median survival 3.5 -> 5.8 s. Naive 0.3-3s survival 3.1 -> 5.0 s, median planets still 0 (score 19 -> 63). Aimed err0 identical, err0.10 same, err0.25 score 8453 -> 8658.
+Not met: naive 0.3-1s median planets >= 4. One charge gives one extra miss only; naive bots rarely reach a 5-chain to refill.
+Got wrong / unsure: existing tests killed via void and needed shield zeroed; a bot-like catch test needs camera snapped or the offscreen void check fires. windT decays while paused (cosmetic). The "shield-aware naive bot" is the same bot with the shield in the sim (bot code unchanged, not in repo). The audio cue is the plain catch sound, no distinct sample.
