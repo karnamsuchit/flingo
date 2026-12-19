@@ -1,0 +1,78 @@
+// Game state machine: title -> play (-> paused) -> over -> play. Pure: storage, audio and rand are injected.
+import { C } from './config.js';
+import { createSim, stepSim, scoreOf, setView } from './sim.js';
+import { parseSeed, randomSeed } from './rng.js';
+
+const KEY = 'flingo.best';
+
+export function loadBest(storage) {
+  try {
+    const v = storage.getItem(KEY);
+    return typeof v === 'string' && /^\d{1,9}$/.test(v) ? Number(v) : 0;
+  } catch { return 0; }
+}
+function saveBest(storage, n) { try { storage.setItem(KEY, String(n)); } catch { /* play without saving */ } }
+
+export function createGame({ storage = null, view, audio = null, seedParam = null, rand = Math.random }) {
+  const fixed = parseSeed(seedParam);
+  const g = {
+    state: 'title', paused: false, sim: null, best: 0, newBest: false, overT: 0, gameoverSent: false,
+    view: { w: view.w, h: view.h }, fx: [], seed: 0, _acc: 0, _press: false,
+    get score() { return g.sim ? scoreOf(g.sim) : 0; },
+
+    init() {
+      g.best = loadBest(storage);
+      g.state = 'title'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false;
+      g._acc = 0; g._press = false; g.fx = [];
+      newSim();
+    },
+    setView(w, h) { g.view.w = w; g.view.h = h; if (g.sim) setView(g.sim, w, h); },
+    press() {
+      if (audio && audio.unlock) audio.unlock();
+      if (g.state === 'title') startRun();
+      else if (g.state === 'play') { if (g.paused) g.resume(); else g._press = true; }
+      else if (g.state === 'over' && g.overT >= C.OVER_GUARD) startRun();
+    },
+    pause() { if (g.state === 'play') g.paused = true; },
+    resume() { if (g.paused) { g.paused = false; g._acc = 0; } },
+    togglePause() { if (g.paused) g.resume(); else g.pause(); },
+    advance(frameSeconds) {
+      const dt = Math.min(Math.max(frameSeconds, 0), C.MAX_FRAME);
+      if (g.state === 'over') { overTick(dt); return; }
+      if (g.paused) return;
+      g._acc += dt;
+      while (g._acc >= C.DT) {
+        g._acc -= C.DT;
+        const press = g._press; g._press = false;
+        emit(stepSim(g.sim, C.DT, g.state === 'play' && press));
+        if (g.sim.dead) { die(); break; }
+      }
+    },
+  };
+
+  function newSim() {
+    g.seed = fixed ?? randomSeed(rand);
+    g.sim = createSim({ seed: g.seed, view: g.view });
+  }
+  function startRun() { newSim(); g.state = 'play'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false; g._acc = 0; g._press = false; }
+  function die() {
+    g.state = 'over'; g.overT = 0; g._press = false;
+    const s = scoreOf(g.sim);
+    g.newBest = s > g.best;
+    if (g.newBest) { g.best = s; saveBest(storage, s); }
+  }
+  function overTick(dt) {
+    g.overT += dt;
+    if (!g.gameoverSent && g.overT >= C.OVER_FREEZE) { g.gameoverSent = true; emit([{ type: 'gameover' }]); }
+  }
+  function emit(events) {
+    for (const e of events) {
+      g.fx.push(e);
+      if (audio && audio.NAMES && audio.NAMES.includes(e.type)) audio.play(e.type, e);
+      else if (audio && !audio.NAMES && e.type !== 'chainlost') audio.play(e.type, e);
+    }
+  }
+
+  g.init();
+  return g;
+}

@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeDeduper, keyAction } from '../src/input.js';
+
+test('dedupe drops a second press within 50 ms (touch + click double fire)', () => {
+  const d = makeDeduper(50);
+  assert.equal(d(1000), true);
+  assert.equal(d(1030), false);
+  assert.equal(d(1051), true);
+  assert.equal(d(1100), false);
+  assert.equal(d(1200), true);
+});
+
+test('keyAction maps Space to press, P/Esc to pause, ignores repeats and others', () => {
+  assert.equal(keyAction({ code: 'Space', repeat: false }), 'press');
+  assert.equal(keyAction({ code: 'Space', repeat: true }), null);
+  assert.equal(keyAction({ code: 'KeyP', repeat: false }), 'pause');
+  assert.equal(keyAction({ code: 'Escape', repeat: false }), 'pause');
+  assert.equal(keyAction({ code: 'KeyA', repeat: false }), null);
+});
