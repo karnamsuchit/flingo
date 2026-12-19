@@ -5,10 +5,10 @@ export function makeDeduper(ms) {
 }
 
 export function keyAction(e) {
-  if (e.repeat) return null;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return null;
   if (e.code === 'Space') return 'press';
   if (e.code === 'KeyP' || e.code === 'Escape') return 'pause';
-  if (e.code === 'KeyM') return 'mute';
+  if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') return 'mute';
   return null;
 }
 

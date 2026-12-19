@@ -3,7 +3,7 @@
 //   play(name, info, level?)  gameplay event. info may carry chain/mult; level (number) overrides it. Never throws.
 //   unlock()                  call inside a user gesture (game.press). The only place the AudioContext is created (iOS).
 //   setScene(state, paused)   call every frame. Music bed plays in title/play, ducks when paused, stops on over.
-//   setMuted(m) / isMuted() / toggleMute()  mute persists in localStorage 'flingo.muted' ('1' = muted). M key toggles.
+//   setMuted(m) / isMuted() / toggleMute()  mute persists in localStorage 'flingo.muted' ('1' = muted).
 //   debugStatus()             plain snapshot for tests.
 export const NAMES = ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo'];
 
@@ -90,12 +90,7 @@ function listen() {
       if (!document.hidden && ctx && ctx.state === 'suspended') ctx.resume?.()?.catch?.(() => {});
     });
   }
-  if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') audio.toggleMute();
-    });
-  }
+  // M key is handled once, by input.js -> main.js toggleMute (which also persists the choice).
 }
 listen();
 

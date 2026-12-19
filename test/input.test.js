@@ -23,3 +23,10 @@ test('keyAction maps KeyM to mute', () => {
   assert.equal(keyAction({ code: 'KeyM', repeat: false }), 'mute');
   assert.equal(keyAction({ code: 'KeyM', repeat: true }), null);
 });
+
+test('keyAction accepts e.key m/M, ignores modified chords', () => {
+  assert.equal(keyAction({ key: 'm', repeat: false }), 'mute');
+  assert.equal(keyAction({ key: 'M', repeat: false }), 'mute');
+  assert.equal(keyAction({ code: 'KeyM', ctrlKey: true, repeat: false }), null);
+  assert.equal(keyAction({ code: 'KeyM', metaKey: true, repeat: false }), null);
+});

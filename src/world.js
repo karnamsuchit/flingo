@@ -46,12 +46,28 @@ export function cometState(c, t) {
   return { phase: 'fly', head, tail };
 }
 
+// Sliding window over an append-only list addressed by absolute index. Dropped indexes read as undefined
+// and their storage is freed, so memory stays bounded; view.length is the number of LIVE entries.
+export function windowed() {
+  let base = 0; const live = [];
+  const view = new Proxy(live, {
+    get(t, k, r) { if (typeof k === 'string' && /^\d+$/.test(k)) return t[Number(k) - base]; return Reflect.get(t, k, r); },
+  });
+  return {
+    view, push: (x) => { live.push(x); },
+    count: () => base + live.length,
+    dropBefore(i) { const n = Math.min(i, base + live.length) - base; if (n > 0) { live.splice(0, n); base += n; } },
+  };
+}
+
 export function createWorld(seed) {
   const rng = createRng(seed);
-  const world = { seed, startX: 0, planets: [], gaps: [null] };
+  const planetWin = windowed(), gapWin = windowed();
+  const world = { seed, startX: 0, planets: planetWin.view, gaps: gapWin.view, get count() { return planetWin.count(); } };
+  gapWin.push(null);
   let rockSeen = false;
 
-  world.planets.push({ id: 0, x: 0, y: 0, r: 70, band: 80, ring: true, crumble: null, age: 0, gone: false, caught: false, heading: 0 });
+  planetWin.push({ id: 0, x: 0, y: 0, r: 70, band: 80, ring: true, crumble: null, age: 0, gone: false, caught: false, heading: 0 });
 
   function makeGap(i, prev, teach, p) {
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -126,17 +142,15 @@ export function createWorld(seed) {
   }
 
   world.ensure = (n) => {
-    while (world.planets.length <= n) {
-      const i = world.planets.length;
+    while (world.count <= n) {
+      const i = world.count;
       const prev = world.planets[i - 1];
       const p = paramsFor(levelFor(prev.x - world.startX));
       const { planet, gap } = makeGap(i, prev, i < C.TEACH_PLANETS, p);
-      world.planets.push(planet);
-      world.gaps.push(gap);
+      planetWin.push(planet);
+      gapWin.push(gap);
     }
   };
-  world.discardBefore = (i) => {
-    for (let j = 0; j < i && j < world.planets.length; j++) { world.planets[j] = null; world.gaps[j] = null; }
-  };
+  world.discardBefore = (i) => { planetWin.dropBefore(i); gapWin.dropBefore(i); };
   return world;
 }

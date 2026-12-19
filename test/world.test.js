@@ -104,7 +104,7 @@ test('asteroid motion is bounded and deterministic; comet phases', () => {
 
 test('discardBefore frees old planets without breaking later ones', () => {
   const w = createWorld(4); w.ensure(20); w.discardBefore(10);
-  assert.equal(w.planets[5], null); assert.ok(w.planets[12]); w.ensure(25);
+  assert.equal(w.planets[5], undefined); assert.ok(w.planets[12]); w.ensure(25);
   assert.ok(w.planets[25]);
 });
 
@@ -126,4 +126,15 @@ test('headings stay within 40 degrees', () => {
     const w = createWorld(seed); w.ensure(40);
     for (const pl of w.planets) assert.ok(Math.abs(pl.heading) <= 40 * Math.PI / 180 + 1e-9);
   }
+});
+
+test('discardBefore frees old entries: live length stays bounded, absolute indexes still work', () => {
+  const w = createWorld(4);
+  for (let i = 0; i < 200; i++) { w.ensure(i + 6); w.discardBefore(i - 3); }
+  assert.ok(w.planets.length <= 12, `live ${w.planets.length}`);
+  assert.ok(w.gaps.length <= 12);
+  assert.equal(w.count, 206);
+  assert.equal(w.planets[100], undefined);
+  assert.equal(w.planets[199].id, 199);
+  assert.equal(w.gaps[205].stars !== undefined, true);
 });

@@ -19,6 +19,7 @@ const game = createGame({
 try { audio.setMuted(storage && storage.getItem('flingo.muted') === '1'); } catch { /* ignore */ }
 function toggleMute() {
   audio.setMuted(!audio.isMuted());
+  game.muted = audio.isMuted(); // HUD icon updates this frame
   try { storage.setItem('flingo.muted', audio.isMuted() ? '1' : '0'); } catch { /* ignore */ }
 }
 
