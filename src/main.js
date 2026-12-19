@@ -35,6 +35,7 @@ createInput({
     else game.press();
   },
   onPause: () => game.togglePause(),
+  onMute: toggleMute,
   onHide: () => game.pause(),
 });
 

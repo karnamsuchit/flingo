@@ -9,6 +9,7 @@ Vanilla JS ES modules + canvas. No build step, no dependencies, no external asse
 - Test: `node --test` (runs test/*.test.js)
 - Run: `npm start` -> http://localhost:8080 (zero-dep server in scripts/serve.js; `node scripts/serve.js 3000` for another port)
 - `?seed=123` in the URL fixes the world seed.
+- Keys: Space/click/tap = fling, P/Esc = pause, V = toggle screen shake, M = mute. Listed in the title small print.
 
 ## Layout
 - Pure logic (no DOM, unit tested): src/rng.js, difficulty.js, scoring.js, physics.js, world.js, sim.js, game.js (state machine; storage/audio/rand injected), input.js (pure helpers exported)

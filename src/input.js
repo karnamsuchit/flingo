@@ -8,10 +8,11 @@ export function keyAction(e) {
   if (e.repeat) return null;
   if (e.code === 'Space') return 'press';
   if (e.code === 'KeyP' || e.code === 'Escape') return 'pause';
+  if (e.code === 'KeyM') return 'mute';
   return null;
 }
 
-export function createInput({ canvas, onPress, onPause, onHide }) {
+export function createInput({ canvas, onPress, onPause, onHide, onMute }) {
   const ok = makeDeduper(50);
   const stop = (e) => e.preventDefault();
   window.addEventListener('keydown', (e) => {
@@ -19,6 +20,7 @@ export function createInput({ canvas, onPress, onPause, onHide }) {
     if (e.code === 'Space') e.preventDefault(); // no page scroll
     if (a === 'press' && ok(performance.now())) onPress(null);
     else if (a === 'pause') onPause();
+    else if (a === 'mute' && onMute) onMute();
   });
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();

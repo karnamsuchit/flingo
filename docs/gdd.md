@@ -100,7 +100,7 @@ No external libs or assets. Needs a browser with canvas, WebAudio, localStorage,
 8. Best score survives reload; corrupt storage does not crash.
 9. Tab hidden pauses; resume has no jump.
 10. Phone: no scroll/zoom, tap works; 60 fps on [FILL: measured device].
-11. No network requests; only .js/.html/.css files (grep check).
+11. No network requests; only .js/.html/.css files in the shipped game (grep check; docs/ is excluded - Manager decision 2026-12-20).
 12. Manual playthrough matches section 8.
 
 ## 15. Out of scope

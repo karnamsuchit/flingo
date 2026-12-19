@@ -18,3 +18,8 @@ test('keyAction maps Space to press, P/Esc to pause, ignores repeats and others'
   assert.equal(keyAction({ code: 'Escape', repeat: false }), 'pause');
   assert.equal(keyAction({ code: 'KeyA', repeat: false }), null);
 });
+
+test('keyAction maps KeyM to mute', () => {
+  assert.equal(keyAction({ code: 'KeyM', repeat: false }), 'mute');
+  assert.equal(keyAction({ code: 'KeyM', repeat: true }), null);
+});
