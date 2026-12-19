@@ -47,6 +47,7 @@ test('combo: not orbiting does not accumulate; fling and catch reset the timer',
   assert.equal(c.chain, 1);
   comboTick(c, 10, false);
   assert.equal(c.chain, 1);
+  comboFling(c);
   comboTick(c, 3.5, true);
   comboCatch(c);
   comboTick(c, 3.5, true);
