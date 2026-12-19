@@ -1,0 +1,12 @@
+{
+  "name": "flingo",
+  "version": "0.1.0",
+  "description": "Orbit, fling, catch. A one-button canvas game.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.js"
+  }
+}
