@@ -35,11 +35,11 @@ test('every gap is reachable for both orbit directions (1000 seeds)', () => {
   }
 });
 
-test('teaching planets: gap 220, no hazards, no crumble; later planets crumble', () => {
+test('teaching planets: gap 245, no hazards, no crumble; later planets crumble', () => {
   const w = createWorld(5); w.ensure(8);
   for (let i = 1; i < C.TEACH_PLANETS; i++) {
     const d = Math.hypot(w.planets[i].x - w.planets[i - 1].x, w.planets[i].y - w.planets[i - 1].y);
-    assert.ok(Math.abs(d - 220) < 1e-6, `gap ${i} = ${d}`);
+    assert.ok(Math.abs(d - 245) < 1e-6, `gap ${i} = ${d}`);
     assert.equal(w.planets[i].r, 70);
     assert.deepEqual([w.gaps[i].asteroid, w.gaps[i].comet, w.gaps[i].rocks.length], [null, null, 0]);
   }
@@ -67,15 +67,16 @@ test('headings stay within 35 deg of the previous and the world moves forward', 
   }
 });
 
-test('rocks appear only from level 2, and the first level-2 gap has one', () => {
+test('rocks appear only from level 2, and the first one arrives within 3 gaps (fairness may reject a rock)', () => {
   for (let seed = 0; seed < 100; seed++) {
     const w = createWorld(seed); w.ensure(40);
-    let seen = false;
+    let seen = false, since = 0;
     for (let i = 1; i < 40; i++) {
       const L = levelFor(w.planets[i - 1].x - w.startX);
       if (L < 2) assert.equal(w.gaps[i].rocks.length, 0, `seed ${seed} gap ${i}`);
-      else if (!seen) { assert.equal(w.gaps[i].rocks.length, 1, `forced rock seed ${seed}`); seen = true; }
+      else if (!seen) { since++; if (w.gaps[i].rocks.length) seen = true; else assert.ok(since <= 3, `first rock late seed ${seed}`); }
     }
+    assert.ok(seen, `no rock seed ${seed}`);
   }
 });
 

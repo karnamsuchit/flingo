@@ -7,7 +7,7 @@ import { rayCircleEntry, pointSegDist, orbitPos, tangentVel } from './physics.js
 
 const DEG = Math.PI / 180;
 const SAMPLES = 72;
-const MIN_PATHS = 3;
+const MIN_PATHS = 6;
 const MAX_HEADING = 60 * DEG;
 
 // Tangent launch angles (from the orbit around `from`) that reach `to`'s ring without touching a rock.
@@ -51,13 +51,13 @@ export function createWorld(seed) {
   const world = { seed, startX: 0, planets: [], gaps: [null] };
   let rockSeen = false;
 
-  world.planets.push({ id: 0, x: 0, y: 0, r: 70, band: 55, ring: true, crumble: null, age: 0, gone: false, caught: false, heading: 0 });
+  world.planets.push({ id: 0, x: 0, y: 0, r: 70, band: 80, ring: true, crumble: null, age: 0, gone: false, caught: false, heading: 0 });
 
   function makeGap(i, prev, teach, p) {
     for (let attempt = 0; attempt < 30; attempt++) {
       const heading = teach ? 0 : Math.max(-MAX_HEADING, Math.min(MAX_HEADING, prev.heading + rng.float(-35 * DEG, 35 * DEG)));
       const r = teach ? 70 : Math.max(40, Math.min(90, p.r * rng.float(0.85, 1.1)));
-      let gap = teach ? 220 : p.gap * rng.float(0.85, 1.15);
+      let gap = teach ? 245 : p.gap * rng.float(0.85, 1.15);
       gap = Math.max(gap, prev.r + r + C.ORBIT_OFFSET + Math.max(prev.band, p.band) + 1); // orbit must clear the next ring
       const planet = {
         id: i, x: prev.x + Math.cos(heading) * gap, y: prev.y + Math.sin(heading) * gap, r, band: p.band, ring: true,
