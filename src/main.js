@@ -45,6 +45,7 @@ function frame(ts) {
   const dt = (ts - last) / 1000; last = ts;
   game.advance(dt * renderer.timeScale(Math.min(dt, 0.05))); // hit-stop slow-mo
   game.muted = audio.isMuted();
+  game.setReducedMotion(renderer.reduced);
   audio.setScene(game.state, game.paused);
   renderer.draw(game, ts / 1000);
   requestAnimationFrame(frame);

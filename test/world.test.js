@@ -120,3 +120,10 @@ test('rocks and asteroids never intersect either planet orbit (fairness)', () =>
     }
   }
 });
+
+test('headings stay within 40 degrees', () => {
+  for (let seed = 0; seed < 30; seed++) {
+    const w = createWorld(seed); w.ensure(40);
+    for (const pl of w.planets) assert.ok(Math.abs(pl.heading) <= 40 * Math.PI / 180 + 1e-9);
+  }
+});

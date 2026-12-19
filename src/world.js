@@ -8,7 +8,7 @@ import { rayCircleEntry, pointSegDist, orbitPos, tangentVel } from './physics.js
 const DEG = Math.PI / 180;
 const SAMPLES = 72;
 const MIN_PATHS = 6;
-const MAX_HEADING = 60 * DEG;
+const MAX_HEADING = 40 * DEG;
 
 // Tangent launch angles (from the orbit around `from`) that reach `to`'s ring without touching a rock.
 export function reachableAngles(from, to, dir, rocks = []) {

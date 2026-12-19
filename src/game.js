@@ -20,7 +20,7 @@ function saveBest(storage, n) { try { storage.setItem(KEY, String(n)); } catch {
 export function createGame({ storage = null, view, audio = null, seedParam = null, rand = Math.random }) {
   const fixed = parseSeed(seedParam);
   const g = {
-    state: 'title', paused: false, sim: null, best: 0, deaths: 0, friendlyOver: false, newBest: false, overT: 0, gameoverSent: false,
+    state: 'title', paused: false, sim: null, best: 0, reduced: false, deaths: 0, friendlyOver: false, newBest: false, overT: 0, gameoverSent: false,
     view: { w: view.w, h: view.h }, fx: [], seed: 0, _acc: 0, _press: false,
     get score() { return g.sim ? scoreOf(g.sim) : 0; },
 
@@ -30,6 +30,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
       g._acc = 0; g._press = false; g.fx = [];
       newSim();
     },
+    setReducedMotion(r) { g.reduced = !!r; if (g.sim) g.sim.camBias = g.reduced ? 0.25 : 0.4; },
     setView(w, h) { const changed = w !== g.view.w || h !== g.view.h; if (changed) g.pause(); g.view.w = w; g.view.h = h; if (g.sim) setView(g.sim, w, h); },
     press() {
       if (audio && audio.unlock) audio.unlock();
@@ -57,6 +58,7 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
   function newSim() {
     g.seed = fixed ?? randomSeed(rand);
     g.sim = createSim({ seed: g.seed, view: g.view });
+    if (g.reduced) g.sim.camBias = 0.25;
   }
   function startRun() { newSim(); g.state = 'play'; g.paused = false; g.newBest = false; g.overT = 0; g.gameoverSent = false; g._acc = 0; g._press = false; }
   function die() {

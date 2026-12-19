@@ -18,7 +18,7 @@ export function createSim({ seed, view }) {
   const sim = {
     seed, world, view: { w: view.w, h: view.h }, time: 0, dead: false, deathReason: null,
     spark: { x: q.x, y: q.y, vx: 0, vy: 0, mode: 'orbit', angle: START_ANGLE, dir: 1, orbitR: R, planetId: 0, lock: 0 },
-    combo: createCombo(), bonus: 0, forward: 0, level: 0, camera: { x: 0, y: 0 },
+    combo: createCombo(), bonus: 0, forward: 0, level: 0, camBias: 0.4, camera: { x: 0, y: 0 },
   };
   p0.caught = true;
   snapCamera(sim);
@@ -33,7 +33,9 @@ export function viewRect(sim) {
 }
 const camTarget = (sim) => {
   const p = sim.world.planets[sim.spark.planetId];
-  return { x: p.x + 0.15 * sim.view.w, y: p.y }; // current planet sits ~35% across the screen
+  const n = sim.world.planets[sim.spark.planetId + 1];
+  const lean = n ? (sim.camBias ?? 0.4) * (n.y - p.y) : 0; // keep the next planet on screen
+  return { x: p.x + 0.15 * sim.view.w, y: p.y + lean }; // current planet sits ~35% across the screen
 };
 function snapCamera(sim) { const t = camTarget(sim); sim.camera.x = t.x; sim.camera.y = t.y; }
 

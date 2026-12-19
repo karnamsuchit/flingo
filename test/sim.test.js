@@ -230,3 +230,16 @@ test('camera follows the current planet with it left of centre', () => {
   run(sim, 0.1);
   assert.ok(Math.abs(sim.camera.x - (sim.world.planets[0].x + 0.15 * VIEW.w)) < 1);
 });
+
+test('camera y leans toward the next planet; reduced motion leans less', () => {
+  const sim = createSim({ seed: 3, view: VIEW });
+  sim.world.ensure(8);
+  const p = sim.world.planets, n = p[1];
+  n.y = p[0].y + 300; // force a tilted next planet
+  sim.camBias = 0.4;
+  run(sim, 3);
+  assert.ok(Math.abs(sim.camera.y - (p[0].y + 0.4 * 300)) < 2, `y ${sim.camera.y}`);
+  sim.camBias = 0.25;
+  run(sim, 3);
+  assert.ok(Math.abs(sim.camera.y - (p[0].y + 0.25 * 300)) < 2);
+});
