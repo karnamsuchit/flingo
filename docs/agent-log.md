@@ -13,3 +13,14 @@ Key decisions:
 - game.js is a pure state machine with injected storage/audio/rand; sim.js is the pure run step. The renderer interpolation is not used (120 Hz fixed step drawn as-is).
 Unsure / not done: no real synthesised audio (stub only); 60 fps on a real phone not measured; feel numbers (shake, camera lerp 4/s, ease speed 400 px/s) are guesses; L0 gaps leave only about 75 px of flight so only 1-2 stars fit; a few late-game difficulty cases are untested by playtest; no automated check that renders look right beyond screenshots.
 Mistakes caught: my first scoring test had a timer arithmetic error; star placement on the median angle gave a 54 px path, replaced by best-aim.
+
+## 2026-12-20 | gd-audio-designer | Real WebAudio synthesis in src/audio.js
+Files: src/audio.js, test/audio.test.js, docs/audio.md, src/main.js (one line: `audio.setScene(game.state, game.paused)` in the frame loop).
+Key decisions:
+- No asset files. All sounds and the music bed are synthesised at runtime.
+- AudioContext is created only in unlock() (first press). Nothing at module load.
+- Music is driven by setScene() each frame, not by game.js, so pause, gameover and restart need no game.js change.
+- Combo level comes from info.chain (game.js already passes the whole event as info). No game.js edit needed.
+- M key handled inside audio.js (window keydown). Mute persists in 'flingo.muted', same key main.js already uses.
+Tests: node --test passes (91 total, 7 in audio.test.js). Fake AudioContext covers unlock timing and music state.
+Unsure / not done: not tested in a real browser (iOS unlock, visibility resume). Loudness set by ear, not measured. Star pitch holds at the top of the climb instead of wrapping.

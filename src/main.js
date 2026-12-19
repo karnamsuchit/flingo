@@ -44,6 +44,7 @@ function frame(ts) {
   const dt = (ts - last) / 1000; last = ts;
   game.advance(dt);
   game.muted = audio.isMuted();
+  audio.setScene(game.state, game.paused);
   renderer.draw(game, ts / 1000);
   requestAnimationFrame(frame);
 }
