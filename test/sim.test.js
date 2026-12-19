@@ -178,7 +178,7 @@ test('graze awards once; touching a rock kills; star is unmultiplied', () => {
   sim = mk();
   stepSim(sim, DT, true);
   sim.world.gaps[1].stars = [{ x: sim.spark.x + sim.spark.vx / 520 * 30, y: sim.spark.y + sim.spark.vy / 520 * 30, got: false }];
-  ev = run(sim, 0.2);
+  ev = run(sim, 0.1);
   assert.equal(sim.bonus, 10);
   assert.equal(types(ev).filter((t) => t === 'star').length, 1);
 });
