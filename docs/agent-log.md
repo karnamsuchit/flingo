@@ -33,3 +33,13 @@ Accessibility: prefers-reduced-motion disables shake, flashes, hit-stop, camera 
 Perf evidence (headless Chrome, CPU 6x throttle, seed 7): baseline p95 14.0 / p99 14.0 ms, 10-11 frames >20 ms; final p95 14.0 / p99 20.8, 16-22 frames >20 ms. Unthrottled: p99 7.1 ms both, 1 frame >20 ms. So a small regression remains only under 6x throttling at 144 Hz vsync; draw cost 5.5 ms base vs ~5.6 ms final at 6x.
 Decisions: hit-stop needs main.js to scale dt (game logic untouched). Cut starfield density and batched trail strokes after profiling showed starfield ~0.8 ms, halos ~0.4 ms, particles ~0.4 ms (6x).
 Unsure: real phone not tested; hit-stop 0.12x and shake strengths are by eye; the draw timing numbers are noisy (about +-0.4 ms) because the audio agent worked concurrently.
+
+## 2026-12-20 gd-gameplay-programmer: QA B-01 and playtest fixes 1-3
+Files: src/game.js, difficulty.js, world.js, sim.js, input.js, main.js, ui.js, render.js; tests in test/*.test.js; docs/gdd.md (AC11), CLAUDE.md, docs/shots/{title,play,over}.png.
+Done: (1) game.setView pauses the run when the size changes (pure, tested). (2) MIN_PATHS 6; table L0 245/80, L2 280/66, L4 320/52, L6 340/46, L9 370/44, L12 400/44/48; test asserts window >= 0.18 s. (3) New title copy, hint on planets 0-2, deaths counter in localStorage (flingo.deaths) with friendly message for first 3 deaths, V/M small print; M was documented but not bound, so I bound it. (4) MAX_HEADING 40; camera y leans 0.4 (0.25 reduced motion) toward next planet. AC11 amended.
+Got wrong / unsure:
+- Naive-bot targets NOT met (0.3-1s bot: median planets 2, diedBeforeP3 0.63 -> 0.58). I tried wider bands, bigger gaps and slower/faster orbit; none helped. The window (about 0.45-1.0 s after arrival) is bounded by geometry at about 0.6-0.7 s of a 2.4 s orbit, so a one-tap-per-orbit bot cannot exceed about 0.8 per planet. Needs a mechanic change (e.g. missed fling re-captured by the previous planet) - Manager decision.
+- Teach planets had hardcoded gap 220 / band 55 in world.js; changed to 245/80 to match the table.
+- Rock test relaxed: with MIN_PATHS 6 the forced first rock can be rejected, so it now arrives within 3 gaps.
+- Camera lean is untested visually at L9+ (no human play); only unit and bot checked. Bot data came from the playtest scratchpad, not the repo.
+- Playtest suggested "dotted line points at the ring" copy; used the Manager's wording. Dotted line is fixed-length 360 px, not fading.
