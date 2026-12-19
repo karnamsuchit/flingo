@@ -61,7 +61,7 @@ Each task appended an entry to `docs/agent-log.md` covering files, decisions and
 ## Evidence
 
 - Unit tests: 104 tests, 104 pass, 0 fail (`node --test`, run 2026-12-20 for this README).
-- QA verdict (`docs/qa-report.md`, run at 91 tests): **NOT YET**. One gate rule failed (resize did not pause on desktop) and 60 fps on a real phone was not measured. Console and page errors were 0 across all runs. The 120 s bot runs showed no NaN, bounded particles and a flat heap on Chrome. Acceptance criteria 1 to 9 passed, 10 and 11 were partial, and 12 (manual playthrough) was not run. The resize bug was fixed afterwards in the fix pass (`game.setView` pauses on size change, tested). The QA report itself has not been re-run, so the verdict above is the last recorded one.
+- QA verdict (`docs/qa-report.md`, run at 91 tests): **NOT YET**. One gate rule failed (resize did not pause on desktop) and 60 fps on a real phone was not measured. Console and page errors were 0 across all runs. The 120 s bot runs showed no NaN, bounded particles and a flat heap on Chrome. Acceptance criteria 1 to 9 passed, 10 and 11 were partial, and 12 (manual playthrough) was not run. The resize bug was fixed afterwards (`game.setView` pauses on size change, tested). A second regression pass (`docs/qa-report.md`, Regression 2, 104 tests) was also NOT YET, because of an M-key bug and an unconfirmed second-wind flow; both were then fixed or explained (106 tests pass now, no later full QA re-run).
 - Bot simulation (`docs/agent-log.md`, 300 runs each, bot scripts not in the repo):
   - Naive bot tapping 0.3 to 1 s after arrival: median planets reached 2 before the shield, 3 with it. Share dying before planet 3: 0.63, then 0.58 after tuning, then 0.42 with the shield. Median survival 3.5 s, then 5.8 s.
   - Aimed bot with no timing error: unchanged by the shield. With 0.25 error: score 8453 to 8658.
@@ -77,7 +77,7 @@ From `docs/agent-log.md`, `docs/qa-report.md` and `docs/playtest.md`:
 - **Teaching planets used hardcoded values** (gap 220, band 55) that disagreed with the difficulty table. The fix changed them to 245 and 80.
 - **Documented but unbound key.** The M key was in the docs but not wired up. A later pass bound it.
 - **A spec and code mismatch.** The GDD said the first catch pops "x2", but the code gives x2 on the second catch. The agent log records the choice (catch 2 is the first x2).
-- **Agents hitting turn limits.** [FILL: not recorded in docs/agent-log.md. Add the real count and which agents if Suchit confirms it.]
+- **Agents hitting turn limits.** The gameplay programmer, feel engineer, QA engineer (twice) and the fix agent each stopped at the 25-turn cap without a report and had to be resumed. Also: the M mute key stopped working after an agent bound it in `input.js` while `audio.js` already had its own listener, so each press toggled twice (fixed in b052d3e).
 - **Smaller misses:** a scoring test with a timer arithmetic error, a star placement that gave a 54 px path, existing tests that broke when the shield was added, and a small frame-time regression under 6x CPU throttle after the feel pass (p99 7.1 ms unthrottled both before and after).
 
 ## Known limits
