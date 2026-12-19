@@ -106,3 +106,16 @@ test('discardBefore frees old planets without breaking later ones', () => {
   assert.equal(w.planets[5], null); assert.ok(w.planets[12]); w.ensure(25);
   assert.ok(w.planets[25]);
 });
+
+test('rocks and asteroids never intersect either planet orbit (fairness)', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const w = createWorld(seed); w.ensure(60);
+    for (let i = 1; i < 60; i++) {
+      const a = w.planets[i - 1], b = w.planets[i], g = w.gaps[i];
+      const clearOf = (x, y, rad) => [a, b].every((p) => Math.hypot(x - p.x, y - p.y) >= p.r + C.ORBIT_OFFSET + rad + C.SPARK_R);
+      for (const r of g.rocks) assert.ok(clearOf(r.x, r.y, r.r), `rock seed ${seed} gap ${i}`);
+      if (g.asteroid) for (let t = 0; t < 40; t += 0.25)
+        { const q = asteroidPos(g.asteroid, t); assert.ok(clearOf(q.x, q.y, g.asteroid.r), `asteroid seed ${seed} gap ${i} t ${t}`); }
+    }
+  }
+});

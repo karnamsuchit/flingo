@@ -76,6 +76,7 @@ export function createWorld(seed) {
           rocks.push({ id: `rock${i}`, x: m.x + ox * off, y: m.y + oy * off, r: rr, ring: false, kind: 'rock', grazed: false });
         }
       }
+      if (rocks.some((r) => !clearOfOrbits(prev, planet, r.x, r.y, r.r))) continue;
       const ok = [1, -1].every((d) => reachable(prev, planet, d, rocks) >= MIN_PATHS);
       if (!ok) continue;
       if (rocks.length) rockSeen = true;
@@ -86,6 +87,10 @@ export function createWorld(seed) {
     return { planet, gap: { stars: [], rocks: [], asteroid: null, comet: null } };
   }
 
+  // True when a circle (x,y,rad) stays outside both orbit circles, so an orbiting spark is never ambushed.
+  function clearOfOrbits(a, b, x, y, rad) {
+    return [a, b].every((p) => Math.hypot(x - p.x, y - p.y) >= p.r + C.ORBIT_OFFSET + rad + C.SPARK_R + 3);
+  }
   function pathOf(from, to, side, rocks) {
     const list = reachableAngles(from, to, side, rocks);
     return list.length ? list[Math.floor(list.length / 2)] : null;
@@ -105,10 +110,12 @@ export function createWorld(seed) {
     }
     const wantAst = rng.chance(p.asteroid), wantComet = rng.chance(p.comet);
     if (!teach && wantAst) {
-      const q = along(path, rng.float(0.4, 0.7)), amp = rng.float(50, 90), speed = rng.float(30, 90);
-      const nx = -q.v.y, ny = q.v.x;
-      const o = rng.float(-25, 25);
-      gap.asteroid = { bx: q.x + nx * o, by: q.y + ny * o, ax: nx, ay: ny, amp, omega: speed / amp, phase: rng.float(0, 6.28), r: rng.float(12, 22) };
+      const q = along(path, rng.float(0.4, 0.7)); let amp = rng.float(50, 90);
+      const speed = rng.float(30, 90), o = rng.float(-25, 25), phase = rng.float(0, 6.28), ar = rng.float(12, 22);
+      const nx = -q.v.y, ny = q.v.x, bx = q.x + nx * o, by = q.y + ny * o;
+      const sweepClear = (m) => { for (let k = -12; k <= 12; k++) if (!clearOfOrbits(from, to, bx + nx * m * k / 12, by + ny * m * k / 12, ar)) return false; return true; };
+      while (amp > 15 && !sweepClear(amp)) amp *= 0.8; // shrink the swing until it never reaches an orbit
+      if (sweepClear(amp)) gap.asteroid = { bx, by, ax: nx, ay: ny, amp, omega: speed / amp, phase, r: ar };
     }
     if (!teach && wantComet) {
       const q = along(path, 0.5), a = Math.atan2(q.v.y, q.v.x) + Math.PI / 2 * rng.sign() + rng.float(-30, 30) * DEG;
