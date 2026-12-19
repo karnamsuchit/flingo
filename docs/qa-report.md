@@ -121,3 +121,102 @@ Severity scale: High = blocks release or breaks a gate in normal play; Medium = 
 2. `node --test`
 3. In the scratchpad `qa` folder: `node run.mjs chromium desktop <new-folder> 120` (and the other three combinations).
 4. Stop the server afterwards (`taskkill` the PID that listens on 8091; do not touch other processes on 8080).
+
+## Regression 2 (2026-12-20)
+
+Scope: node tests, B-01 re-check, the 12 acceptance checks in Chrome desktop and phone (390x800 touch) and WebKit, 120 s bot runs, plus second wind, friendly first deaths, title copy, pause/resume, mute via M, console errors. Build: working tree of `src/` at 0cf849b (HEAD when this was written; the runs used the tree as of 23:40 on 2026-12-20). No source was changed. Server: `node scripts/serve.js 8091`, stopped after the run.
+
+Runs (fresh output folders, screenshots per step, `results.json`):
+- `scratchpad\qa\reg2-045835\chromium-desktop`, `chromium-mobile`, `webkit-desktop`, `webkit-mobile` (run.mjs, 120 s bot each).
+- `scratchpad\qa\reg2-045835\r2-chromium-desktop`, `r2-chromium-mobile`, `r2-webkit-desktop` (reg2.mjs, second-wind and mute driver). The WebKit desktop reg2 run was still in progress when this section was written; it is partial.
+- Node: `node --test` in project root: 104 tests, 104 pass, 0 fail.
+
+### Verdict: NOT YET
+
+Reason: M (mute) does not toggle in any run (M1 fails in all four profiles and the fresh-context check). The second-wind flow could not be verified: the driver never got the first void exit within 9 s, so the rescue, shield, 5-chain refill and friendly-death checks are unverified. AC10 (60 fps on a real phone) and AC12 (manual playthrough) are still not run. The B-01 resize pause is fixed.
+
+### Matrix (Regression 2)
+
+| Browser | Profile | run.mjs bot run | reg2 second-wind/mute run |
+|---|---|---|---|
+| Chrome 159 (channel chrome) | Desktop 1280x720 | 45/46 (M1 fail) | 19/31 (T2 timeout, M1-M4 fail) |
+| Chrome 159 | Phone 390x800 touch | 44/46 (M1, BOT4 fail) | 19/31 (same pattern) |
+| WebKit (Playwright build 2388; not Safari) | Desktop 1280x720 | 43/46 (M1, BOT4, BOT7 fail) | run in progress, partial |
+| WebKit (Playwright build 2388) | Phone 390x800 touch | 43/46 (M1, BOT4, BOT7 fail) | not run |
+| Firefox | Desktop and phone | NOT RUN | NOT RUN |
+| Safari (macOS / iOS) | Desktop and phone | NOT RUN | NOT RUN |
+| Real phone | - | NOT RUN (AC10 fps) | NOT RUN |
+
+Console errors, console warnings, page errors and failed requests: 0 in every reg2 run (C1-C3 PASS) and in the four bot runs (L1, BOT1, BOT9 PASS).
+
+### Pass/fail: 12 acceptance checks (GDD section 14)
+
+| AC | Criterion | Evidence this pass | Result |
+|---|---|---|---|
+| 1 | Same seed, same first 50 planets | node --test (104/104) | PASS |
+| 2 | Every gap reachable | node --test | PASS |
+| 3 | Catch inside ring locks; 0.3 s lockout | node --test; C1 aimed catch (all 4 runs) | PASS |
+| 4 | Chain multiplier 1..6, cap 8 | node --test | PASS |
+| 5 | Difficulty table, clamp past 12 | node --test | PASS |
+| 6 | Crumble ejects, chain kept | node --test | PASS |
+| 7 | Game over to restart, 0.35 s guard | G2, G4 PASS in all 4 bot runs | PASS |
+| 8 | Best survives reload; corrupt storage | B1-B4 PASS in all 4 runs | PASS |
+| 9 | Tab hidden pauses; resume no jump | V1-V4, P2 PASS in all 4 runs (hidden tab simulated, as before) | PASS (simulated) |
+| 10 | Phone: no scroll/zoom, tap works; 60 fps on [FILL: measured device] | L3, L4, T1 PASS on phone; fps headless only (Chrome 145, WebKit 25-28) | PARTIAL (no device fps) |
+| 11 | No network; only .js/.html/.css shipped (docs/ excluded per amended AC11) | BOT8, BOT9 PASS; literal grep not repeated this pass | PASS (amended rule) |
+| 12 | Manual playthrough matches section 8 | not run (needs a human) | NOT RUN |
+
+### Pass/fail: regression items
+
+| ID | Check | Result | Evidence |
+|---|---|---|---|
+| B-01 | Resize pauses the game (GDD 11 gate) | PASS (fixed) | R2 PASS in all 4 run.mjs profiles and in reg2 Chrome desktop, Chrome phone, WebKit phone. Fix is commit e2b4dbd (`game.js` setView pauses on change). |
+| R1, R3, R4 | Resize rescales, no scroll, restores size | PASS | run.mjs R1, R3, R4; reg2 R1, R4 |
+| R2b, R2c | No auto-resume after resize; tap resumes without fling | PASS | reg2 Chrome desktop, Chrome phone, WebKit phone |
+| P1-P4 | P pauses and freezes; tap resumes with no jump; Escape pauses; Space resumes without fling | PASS | reg2 P1-P4 in Chrome desktop, Chrome phone, WebKit phone |
+| H1, H2 | HUD pause button | PASS | run.mjs, 4 profiles |
+| T1a, T1b | Title on load; copy present ("FLINGO", "Tap to let go. Catch the next planet.", "TAP / SPACE to play", "V: shake on/off   M: mute") | PASS | reg2 T1a, T1b (strings checked in `src/ui.js`) |
+| T1c | One tap starts play; shield pip starts at 1 | PASS | reg2 T1c in 3 runs |
+| T2b | Run starts with 1 shield charge | PASS | reg2 T2b in 3 runs |
+| T2c-T2h | Second wind: first void exit rescued; shield consumed; press ignored during rescue; second void kills; 5-chain refill | NOT VERIFIED (driver timeout, see R2-02) | reg2 T2c "timeout" in Chrome desktop and phone; T3 found no rescue in 4 attempts |
+| T2i, T2j | Friendly message on deaths 1-3 only; `flingo.deaths` persisted | NOT VERIFIED (depends on T2) | code only: `game.js:67` sets `friendlyOver = deaths <= 3`, `ui.js:97` draws the "Almost!" line |
+| T3b | Hazard deaths still kill | No hazard death observed in the driver runs. Unit test "hazards still kill (shield does not cover rocks)" passes in node --test. | |
+| M1-M4 | M mutes, M again unmutes, state survives reload | FAIL in all runs (R2-01) | run.mjs M1 in 4 profiles; reg2 M1, M3, M4 in Chrome desktop and phone. M2 "passes" only because the stored value was already "0". |
+| M3 (run.mjs) | HUD mute button toggles | PASS | run.mjs M3, 4 profiles |
+| C1-C3 | No page errors, console errors or failed requests (reg2) | PASS | reg2, Chrome desktop, Chrome phone, WebKit phone |
+| BOT4 | Planet array bounded (< 30) | FAIL in 3 of 4 runs (R2-03) | max 28 (Chrome desktop), 30 (Chrome phone), 40 (WebKit desktop), 35 (WebKit phone). Before: 19-20. |
+| BOT7 | Headless fps >= 50 | PASS Chrome (145); FAIL WebKit (25-28) | host measurement, same as B-03 |
+
+### Bugs (by severity)
+
+**R2-02 (High, unverified): second-wind flow not confirmed in the browser.**
+- Spec: GDD 5b. First void exit is rescued and spends the shield; press is ignored during the 0.6 s rescue; the next void exit kills; a 5-chain re-earns the shield.
+- Steps (reg2 driver, Chrome desktop 1280x720): load, tap to start, wait until the tangent misses the next ring (`aim` false), tap to fling, wait up to 9 s for `mode == rescue` or `state == over`.
+- Actual: timeout in both Chrome profiles. `shield` stayed 1 and `chain` stayed 0. The spark did not leave the play area, and no rescue or death occurred. The T3 refill attempts also never saw a rescue.
+- Not known yet whether this is a game bug (fling not registering, or the spark not reaching the void within 9 s) or a driver bug (wrong tangent test). Unit tests for the logic pass (node --test). Needs a trace of `sim.spark` after the tap, from a manual or fixed run, before it is called a defect.
+- Also unverified: the friendly "Almost!" message on deaths 1-3, and the `flingo.deaths` counter.
+
+**R2-01 (Medium): M key does not toggle mute.**
+- Spec: CLAUDE.md and title small print "V: shake on/off   M: mute"; GDD section 9 mute toggle.
+- Steps (Chrome desktop, fresh context): load, tap to start, press `KeyM`, read `localStorage["flingo.muted"]` and `game.muted`, press `KeyM` again, read again.
+- Expected: after press 1, `flingo.muted = "1"` and `game.muted = true`; after press 2, `"0"` and false.
+- Actual: `ls = "0"`, `muted = false` after press 1; still `"0"` after press 2; `muted` false after a reload. The same result appears in all four run.mjs profiles.
+- The keyboard path works (P and Space keys pass), and the HUD mute button works (run.mjs M3 PASS). So the fault is specific to the M key path (`src/input.js` keyAction, `src/main.js` onMute). Hypothesis only (not confirmed): the toggle runs twice per press, or does not run. Screenshot `T6-muted.png` in `r2-chromium-desktop`.
+
+**R2-03 (Low): planet array length grows with run progress.**
+- `world.discardBefore` sets old slots to `null` and keeps the array length, so `world.planets.length` grows over a run. The bot check BOT4 (< 30) fails in 3 of 4 runs. Each new run starts at 9, so this is not a leak across runs, and the objects are freed. The spec wording "bounded" is wrong for this data structure, or the array should be trimmed.
+
+**R2-04 (Info): WebKit headless frame rate 25-28 fps (BOT7).** Same host measurement as B-03. Not a defect until measured on a device (AC10).
+
+**R2-05 (Info): M and BOT4 check thresholds.** BOT4 threshold (< 30) is too tight for a 120 s run; see R2-03.
+
+### Open items (not run)
+- Firefox, Safari (macOS/iOS), real phone fps (AC10), manual playthrough (AC12).
+- Second-wind browser flow (R2-02) needs a re-run after the driver or a trace confirms the cause.
+- WebKit desktop reg2 run was still in progress when this section was written.
+
+### Reproduce
+1. `cd D:\career-hq\projects\flingo && node scripts/serve.js 8091`
+2. `node --test`
+3. In `scratchpad\qa`: `node run.mjs <chromium|webkit> <desktop|mobile> <new-folder> 120` and `node reg2.mjs <chromium|webkit> <desktop|mobile> <new-folder>`.
+4. Stop the server (only the PID that listens on 8091).
