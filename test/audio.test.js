@@ -6,7 +6,7 @@ import { audio, NAMES, pentatonicHz, comboLevel } from '../src/audio.js';
 // then a fake AudioContext is installed for the unlock and music tests.
 
 test('audio exposes every game event and never throws without WebAudio', () => {
-  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crumble', 'fling', 'gameover', 'graze', 'hit', 'refill', 'rescue', 'star']);
+  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crack', 'crumble', 'fling', 'gameover', 'graze', 'hit', 'refill', 'rescue', 'star']);
   for (const n of NAMES) audio.play(n, { chain: 3 });
   audio.play('unknown');
   audio.play('catch', 4);
@@ -83,6 +83,27 @@ test('AudioContext is created only on the first unlock (user gesture) and resume
     assert.equal(FakeAudioContext.last.state, 'running');
     audio.unlock();
     assert.equal(FakeAudioContext.count, 1, 'a second unlock must not create another context');
+  } finally {
+    delete globalThis.AudioContext;
+  }
+});
+
+test('crack cue is rate-limited: a burst of warnings does not stack', async () => {
+  globalThis.AudioContext = FakeAudioContext;
+  try {
+    const fresh = await import('../src/audio.js?crack=1');  // fresh module: zero live voices
+    fresh.audio.unlock();
+    const c = FakeAudioContext.last;
+    c.currentTime = 5;
+    fresh.audio.play('crack');
+    const v1 = fresh.audio.debugStatus().voices;
+    assert.ok(v1 > 0, 'the first crack sounds');
+    c.currentTime = 5.2;
+    fresh.audio.play('crack'); fresh.audio.play('crack');
+    assert.equal(fresh.audio.debugStatus().voices, v1, 'cracks inside the gap are dropped');
+    c.currentTime = 6;
+    fresh.audio.play('crack');
+    assert.ok(fresh.audio.debugStatus().voices > v1, 'a crack after the gap plays');
   } finally {
     delete globalThis.AudioContext;
   }

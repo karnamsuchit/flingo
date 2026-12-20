@@ -6,7 +6,7 @@ import { orbitPos } from '../src/physics.js';
 import { C } from '../src/config.js';
 
 const memStore = (init = {}) => { const m = { ...init }; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; };
-const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'] }; };
+const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'] }; };
 const mk = (opts = {}) => createGame({ storage: memStore(), view: { w: 1000, h: 600 }, audio: spyAudio(), rand: () => 0.25, ...opts });
 const frames = (g, n, dt = 1 / 60) => { for (let i = 0; i < n; i++) g.advance(dt); };
 function killNow(g) {
@@ -14,6 +14,19 @@ function killNow(g) {
   Object.assign(s, { mode: 'fling', x: 5000, y: 5000, vx: 0, vy: 0 });
   frames(g, 2);
 }
+
+test('a planet entering its crumble warning plays one crack, then the break', () => {
+  const audio = spyAudio();
+  const g = mk({ audio });
+  g.press();
+  const p = g.sim.world.planets[g.sim.spark.planetId];
+  p.crumble = 3.0;
+  frames(g, 100);                       // ~1.67 s: inside the 1.5 s warning
+  assert.equal(audio.calls.filter((n) => n === 'crack').length, 1);
+  frames(g, 120);                       // past the break
+  assert.equal(audio.calls.filter((n) => n === 'crack').length, 1, 'no retrigger');
+  assert.ok(audio.calls.includes('crumble'));
+});
 
 test('starts on the title with a live demo spark', () => {
   const g = mk();

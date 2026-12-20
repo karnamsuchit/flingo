@@ -5,7 +5,7 @@
 //   setScene(state, paused)   call every frame. Music bed plays in title/play, ducks when paused, stops on over.
 //   setMuted(m) / isMuted() / toggleMute()  mute persists in localStorage 'flingo.muted' ('1' = muted).
 //   debugStatus()             plain snapshot for tests.
-export const NAMES = ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'];
+export const NAMES = ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'];
 
 const MUTE_KEY = 'flingo.muted';
 const MASTER_LEVEL = 0.5;   // headroom before the compressor
@@ -18,6 +18,7 @@ const STEP = BEAT / 2;      // eighth notes
 const CHORD_STEPS = 8;
 const LOOKAHEAD = 0.6;      // seconds of music scheduled ahead
 const STAR_RESET_GAP = 3;   // seconds without a star before the star climb restarts
+const CRACK_GAP = 0.8;      // min seconds between crack cues (crack lasts ~0.66 s, so cracks never overlap)
 const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 2, 1];
 const CHORDS = [
   { pad: [110, 130.81, 164.81], arp: [220, 261.63, 329.63, 440] },   // Am
@@ -59,6 +60,7 @@ let nextStepT = 0, stepIndex = 0;
 let scene = { state: 'title', paused: false };
 let starCount = 0, lastStarT = -Infinity;
 let listening = false;
+let lastCrackT = -Infinity;
 
 function ensureContext() {
   if (ctx) return ctx;
@@ -245,6 +247,13 @@ function playNow(name, info, level) {
       tone({ at: now, f: f * 2, peak: 0.07, decay: 0.5 });
       break;
     }
+    case 'crack': {
+      // planet cracking before it breaks: five short bandpassed snaps at irregular offsets, plus a low creak. ~0.66 s.
+      [[0, 2400], [0.11, 3100], [0.19, 1900], [0.33, 2800], [0.52, 3500]].forEach(([t, f]) =>
+        noise({ at: now + t, type: 'bandpass', f1: f, q: 2.5, peak: 0.2, attack: 0.002, decay: 0.035 }));
+      tone({ at: now + 0.04, f: 150, f2: 95, type: 'sine', peak: 0.1, attack: 0.12, decay: 0.45 });
+      break;
+    }
     case 'crumble':
       noise({ at: now, type: 'lowpass', f1: 900, f2: 120, q: 0.7, peak: 0.35, attack: 0.02, decay: 0.7 });
       tone({ at: now, f: 90, f2: 45, peak: 0.3, decay: 0.6 });
@@ -286,6 +295,11 @@ export const audio = {
     try {
       if (!NAMES.includes(name) || !ctx || muted) return;
       if (active > MAX_VOICES) return;
+      if (name === 'crack') {
+        const t = ctx.currentTime;
+        if (t - lastCrackT < CRACK_GAP) return;
+        lastCrackT = t;
+      }
       playNow(name, info, level);
     } catch { /* audio must never break gameplay */ }
   },
