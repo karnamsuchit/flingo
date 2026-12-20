@@ -130,6 +130,18 @@ test('crumble ejects at crumble time, keeps chain, planet is gone', () => {
   assert.equal(sim.combo.chain, 3);
 });
 
+test('crack fires once when the orbited planet enters its crumble warning, before the break', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  sim.world.planets[0].crumble = 3.0;   // warning window starts at age 1.5
+  const early = run(sim, 1.0);
+  assert.equal(types(early).includes('crack'), false, 'no crack before the warning window');
+  const mid = run(sim, 1.0);            // age ~2.0, inside the warning
+  assert.equal(types(mid).filter((t) => t === 'crack').length, 1);
+  const rest = run(sim, 1.5);           // past the break at 3.0
+  assert.equal(types(rest).filter((t) => t === 'crack').length, 0, 'the crack never repeats');
+  assert.ok(types(rest).includes('crumble'));
+});
+
 test('crumble and player fling in the same frame produce one fling', () => {
   const sim = createSim({ seed: 1, view: VIEW });
   sim.world.planets[0].crumble = 1.0;

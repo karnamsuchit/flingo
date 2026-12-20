@@ -137,6 +137,9 @@ export function stepSim(sim, dt, press) {
       planet.gone = true;
       ev.push({ type: 'crumble', x: planet.x, y: planet.y, r: planet.r });
       doFling(sim, ev, true);
+    } else if (crumbleState(planet.age, planet.crumble).warning && !planet.cracked) {
+      planet.cracked = true;   // once per planet; only the orbited planet ages, so only it can warn
+      ev.push({ type: 'crack', x: planet.x, y: planet.y, r: planet.r });
     }
   } else if (s.mode === 'rescue') {
     stepRescue(sim, dt, ev);
