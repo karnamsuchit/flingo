@@ -23,7 +23,7 @@ Live play: https://karnamsuchit.github.io/flingo/
 
 - The spark leaves along the tangent in a straight line. No steering. Time the tap so the line points at the next planet's ring.
 - Pause behaviour: the game auto-pauses when the tab is hidden, the window loses focus, the orientation changes, or the view is resized.
-- You start with one "second wind" shield that rescues the first exit into the void. It is re-earned at a chain of 5. Rocks, asteroids and comets still kill.
+- You start with one "second wind" shield that rescues the first exit into the void. It is re-earned at a chain of 3. Rocks, asteroids and comets still kill.
 - `?seed=123` in the URL fixes the world seed. The seed is shown on the game-over screen.
 
 ## Run locally
@@ -36,7 +36,7 @@ node scripts/serve.js 3000   # another port
 npm test                     # node --test
 ```
 
-Checked on 2026-12-20: the server started and answered HTTP 200, and `node --test` printed `tests 104, pass 104, fail 0`.
+Checked on 2026-12-20: the server started and answered HTTP 200, and `node --test` printed `tests 125, pass 125, fail 0`.
 
 ## What's inside
 
@@ -61,7 +61,7 @@ Each task appended an entry to `docs/agent-log.md` covering files, decisions and
 
 ## Evidence
 
-- Unit tests: 104 tests, 104 pass, 0 fail (`node --test`, run 2026-12-20 for this README).
+- Unit tests: 125 tests, 125 pass, 0 fail (`node --test`, run 2026-12-20 for this README).
 - QA verdict (`docs/qa-report.md`, run at 91 tests): **NOT YET**. One gate rule failed (resize did not pause on desktop) and 60 fps on a real phone was not measured. Console and page errors were 0 across all runs. The 120 s bot runs showed no NaN, bounded particles and a flat heap on Chrome. Acceptance criteria 1 to 9 passed, 10 and 11 were partial, and 12 (manual playthrough) was not run. The resize bug was fixed afterwards (`game.setView` pauses on size change, tested). A second regression pass (`docs/qa-report.md`, Regression 2, 104 tests) was also NOT YET, because of an M-key bug and an unconfirmed second-wind flow; both were then fixed or explained A third regression pass (Regression 3, 109 tests, Chrome and WebKit, desktop and phone-size) gave **SHIP**: 44/44 scenario checks passed with 0 console errors and no High or Medium bug open.
 - Bot simulation (`docs/agent-log.md`, 300 runs each, bot scripts not in the repo):
   - Naive bot tapping 0.3 to 1 s after arrival: median planets reached 2 before the shield, 3 with it. Share dying before planet 3: 0.63, then 0.58 after tuning, then 0.42 with the shield. Median survival 3.5 s, then 5.8 s.
