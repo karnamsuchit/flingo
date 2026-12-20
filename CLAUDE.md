@@ -17,7 +17,7 @@ Vanilla JS ES modules + canvas. No build step, no dependencies, no external asse
 - Tuning constants: src/config.js. Difficulty table: src/difficulty.js (GDD section 6).
 
 ## Second wind
-sim.shield (1 at start) rescues the first void exit (src/sim.js tryRescue, spark.mode 'rescue'); re-earned at chain 5. Events: secondwind, rescued, shieldrefill. Hazard hits still kill. See GDD section 5b.
+sim.shield (1 at start) rescues the first void exit (src/sim.js tryRescue, spark.mode 'rescue'); re-earned at chain 3. Events: secondwind, rescued, shieldrefill. Hazard hits still kill. See GDD section 5b.
 
 ## Conventions
 - Rules never live in render/ui/main. Add rules to a pure module with a test first (red, then green).

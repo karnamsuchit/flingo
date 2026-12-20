@@ -45,7 +45,7 @@ function kill(sim, reason, ev) {
 }
 
 const RESCUE_TIME = 0.6; // s, eased pull back into orbit
-const SHIELD_CHAIN = 5; // chain needed to re-earn the shield (cap 1)
+const SHIELD_CHAIN = 3; // chain needed to re-earn the shield (cap 1)
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // Second wind: the first void exit pulls the spark back to the nearest live planet instead of dying.

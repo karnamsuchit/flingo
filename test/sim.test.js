@@ -292,7 +292,7 @@ test('hazards still kill (shield does not cover rocks)', () => {
   assert.equal(sim.deathReason, 'rock');
 });
 
-test('shield is re-earned at a 5-chain, capped at 1', () => {
+test('shield is re-earned at a 3-chain, capped at 1', () => {
   const sim = createSim({ seed: 1, view: VIEW });
   voidOut(sim); stepSim(sim, DT, false); run(sim, 0.8);
   assert.equal(sim.shield, 0);
@@ -304,7 +304,7 @@ test('shield is re-earned at a 5-chain, capped at 1', () => {
     Object.assign(sim.spark, { mode: 'fling', x: pl.x, y: pl.y, vx: 0, vy: 0, lock: 0 }); sim.camera.x = pl.x; sim.camera.y = pl.y;
     const ev = stepSim(sim, DT, false);
     refills += ev.filter((e) => e.type === 'shieldrefill').length;
-    if (i < 4) assert.equal(sim.shield, 0);
+    if (i < 2) assert.equal(sim.shield, 0);
   }
   assert.equal(sim.shield, 1);
   assert.equal(refills, 1);
