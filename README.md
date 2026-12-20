@@ -4,7 +4,7 @@ A one-button browser game: orbit a planet, tap to fling, catch the next gravity 
 
 Hook: "TAP to fling. Land on the next planet." Chain catches for a bigger multiplier (up to x8), and do not linger, because planets crumble.
 
-Live play: [FILL: live-play link, not deployed yet]
+Live play: https://karnamsuchit.github.io/flingo/
 
 ![Title screen](docs/shots/title.png)
 ![Gameplay](docs/shots/play.png)
