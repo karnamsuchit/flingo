@@ -61,3 +61,11 @@ Files: src/sim.js (SHIELD_CHAIN 3, sim.stats), src/game.js (secondwind -> 'rescu
 Results: node --test 109 pass. Bots (300 runs, scratchpad main.mjs) are identical to before: aimed err0 11528, 0.10 rad 10349, 0.25 rad 8658; naive 0.3-1s median score 459, planets 3; naive 0.3-3s score 63. So the 5 -> 3 change moved no bot number: naive bots still rarely reach a 3-chain.
 Browser (Chrome headless, 390x800 touch): tap flings once, double tap counts one press (50 ms dedupe) and visualViewport.scale stays 1, mute tap (44 px at top-right) toggles mute without a press, pause tap pauses; no console errors in normal or reduced-motion runs; game-over screenshots checked.
 Unsure: the rescue swell and refill blip are tuned on paper only, never heard; 'planets caught' excludes the start planet; the NEW BEST sparkles overlap the stats line a little; real iOS double-tap zoom not tested (relies on user-scalable=no plus touch-action none).
+
+## 2026-12-20 gd-audio-designer: crack cue for planets before they break
+Task: add a 'crack' cue for the crumble warning (owner report: planets crack, then break, and nothing plays during the warning).
+Finding: the 'crumble' cue fires only at the break (src/sim.js, the two `type: 'crumble'` pushes). No cue played during the 1.5 s warning (CRUMBLE_WARN, src/physics.js crumbleState).
+Files: src/sim.js (one else-if branch in the orbit step: emit 'crack' once per planet, `planet.cracked` flag), src/audio.js (NAMES + 'crack' voice + 0.8 s rate limit in play()), test/sim.test.js, test/audio.test.js, test/game.test.js, docs/audio.md.
+Decisions: trigger lives in sim.js as an event so the state machine stays pure; rate limit lives in audio.js (playback concern) and a per-planet flag in sim (so a warning emits once, not every frame). Not touched: trajectory, star placement, crumble timing (CRUMBLE_WARN stays 1.5 s).
+Results: `node --test` 112 pass, 0 fail (was 109; +1 audio, +1 sim, +1 game).
+Unsure: nobody has heard it. Mix levels (ticks peak 0.2, creak 0.1) were set by comparison with the other cues, not measured. The "near planet" part of the brief collapses to the orbited planet because other planets' age does not advance.

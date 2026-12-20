@@ -16,12 +16,19 @@ Source: all sound is synthesised at runtime in `src/audio.js` (WebAudio oscillat
 | catch | triangle blip, pitch climbs with chain (pentatonic step 2 + chain, capped at 10) plus octave partial |
 | graze | short triangle tick |
 | star | sine chime; successive stars climb the C major pentatonic from C5 (resets after 3 s without a star, holds at the top) |
-| crumble | low lowpass rumble + falling sine |
+| crack | warning before a break: five short bandpassed noise snaps (2-3.5 kHz) at irregular offsets plus a low 150-95 Hz sine creak; ~0.66 s; rate-limited to one per 0.8 s |
+| crumble | low lowpass rumble + falling sine (the break itself) |
 | hit | low thud + noise crunch |
 | gameover | three falling pentatonic notes; stops the music bed |
 | combo | two-note triangle arpeggio, pitch from chain |
 
 `play(name, info, level?)`: combo level comes from the explicit third argument, else a numeric second argument, else `info.chain`, else `info.mult`.
+
+## Crack trigger
+- `src/sim.js` (orbit branch) pushes `{type:'crack'}` once per planet when `crumbleState` reports `warning` (last 1.5 s before the break). `planet.cracked` guards the repeat.
+- Only the orbited planet ages (`planet.age` advances only in orbit), so only that planet can enter a warning. Nothing else warns at once.
+- game.js forwards it like any other cue (`NAMES` includes `crack`); no game.js change.
+- The break cue (`crumble`) is unchanged and fires at the end of the warning.
 
 ## Music bed
 Am - F - C - G, 88 BPM, 2.7 s per chord. Soft sine pads under a triangle arpeggio. Starts on the first `unlock()`, ducks while paused, stops on gameover, returns on the next run (`audio.setScene(state, paused)` each frame from main.js).
@@ -41,5 +48,6 @@ Am - F - C - G, 88 BPM, 2.7 s per chord. Soft sine pads under a triangle arpeggi
 - `M` key or the mute button toggles. State persists in localStorage key `flingo.muted` ('1' muted, '0' on). Reads and writes are in try/catch.
 
 ## Verification
-- `node --test` (test/audio.test.js, 7 tests): event coverage, pentatonic ladder, combo level, AudioContext created only on first unlock, music on/duck/stop/return, bounded voices, mute persistence and storage errors.
+- `node --test` (112 tests in total; test/audio.test.js has 8): event coverage, pentatonic ladder, combo level, crack rate limit, AudioContext created only on first unlock, music on/duck/stop/return, bounded voices, mute persistence and storage errors.
+- Crack trigger: test/sim.test.js (fires once, in the warning window, not before, never repeats) and test/game.test.js (one `crack` call, then `crumble`).
 - Not run in a real browser yet: first-tap unlock on iOS Safari and tab-visibility resume. [FILL: manual browser check]
