@@ -220,3 +220,90 @@ Console errors, console warnings, page errors and failed requests: 0 in every re
 2. `node --test`
 3. In `scratchpad\qa`: `node run.mjs <chromium|webkit> <desktop|mobile> <new-folder> 120` and `node reg2.mjs <chromium|webkit> <desktop|mobile> <new-folder>`.
 4. Stop the server (only the PID that listens on 8091).
+
+## Regression 3 (2026-12-20)
+
+Scope: node tests; Chrome desktop 1280x720, Chrome phone 390x800 touch, WebKit (Playwright build 2388, not Safari) desktop and phone; 120 s bot run each; M key mute; resize pause; second wind driven by a real fling into the void; game-over stats and NEW BEST; blocked localStorage; reduced motion; console and page errors; particle, planet and fx bounds after the 120 s run. Build: `src/` at HEAD of `main` (dda48fc). No source was changed.
+
+Driver: `C:\Users\Suchit\AppData\Local\Temp\claude\s\454014126565\scratchpad\qa\r3.mjs` (playwright-core in scratchpad, not in repo). Server: `node scripts/serve.js 8093`, PID in scratchpad `reg3-server.pid`; stopped after the run.
+Run folders (fresh, screenshots per scenario, `results.json`, per-run logs): `scratchpad\qa\reg3-102530\chromium-desktop`, `chromium-mobile`, `webkit-desktop`, `webkit-mobile`.
+
+### Verdict: SHIP
+
+Reason: no High or Medium bug is open. The earlier Regression 2 blockers (R2-01 M key, R2-02 second wind unverified, B-01 resize, BOT4 planet array) now pass in every profile run. Known limits, not blockers: real-phone fps (AC10), Firefox, Safari, human playthrough (AC12). See the list at the end.
+
+### Test matrix (Regression 3)
+
+| Browser | Profile | Node | Bot 120 s + scenarios | Result |
+|---|---|---|---|---|
+| Chrome 159.0.8154.108 (channel chrome) | Desktop 1280x720 | 109/109 | S1-S6 | 44/44 pass |
+| Chrome 159.0.8154.108 | Phone 390x800 touch, DPR 2 | 109/109 | S1-S6 | 44/44 pass |
+| WebKit 27.2 (Playwright build 2388, Windows; not Safari) | Desktop 1280x720 | 109/109 | S1-S6 | 44/44 pass |
+| WebKit 27.2 | Phone 390x800 touch | 109/109 | S1-S6 | 44/44 pass (bot fps 26 headless) |
+| Firefox | Desktop and phone | - | - | NOT RUN (no bundle) |
+| Safari (macOS / iOS) | Desktop and phone | - | - | NOT RUN (no Apple hardware) |
+| Real phone | - | - | - | NOT RUN (AC10 fps) |
+
+Node: `node --test` in project root: 109 tests, 109 pass, 0 fail.
+
+### Pass/fail table (Regression 3, same in all three completed runs)
+
+| ID | Check | Result | Evidence |
+|---|---|---|---|
+| L1 | Load: title, canvas = viewport, no scroll | PASS | S1 |
+| S1a | 120 s bot: no NaN in sim state | PASS | 0 non-finite samples |
+| S1b | Particles <= 520 after 120 s | PASS | max 197 (Chrome desktop), 171 (Chrome phone), 198 (WebKit desktop) |
+| S1c | Planets array < 30 | PASS | max 10 in all runs (was 40 in Regression 2) |
+| S1d | fx queue < 60 | PASS | max 0 at sample points |
+| S1e | Frame rate | INFO | Chrome desktop 144 fps, WebKit desktop 27 fps (headless, software-rendered host). Not a device result. |
+| S1f | Heap flat (Chromium) | PASS | 4 -> 4 MB desktop, 3 -> 4 MB phone; WebKit n/a |
+| S1g | Game over: NEW BEST and best invariants for every death | PASS | 10-14 deaths per run; newBest == (score > previous best) and best == max, every death |
+| S1h | Death counter matches game overs | PASS | 14/14, 10/10, 14/14 |
+| S1i | Second wind refills at 3-chain | PASS (observed) | refills 5, 3, 6 and 5-6 across the four runs |
+| S1j | No page errors, no console errors or warnings | PASS | 0 in all runs |
+| M1 | KeyM mutes (ls "1"), one press = one toggle | PASS | all runs |
+| M2 | KeyM again unmutes (ls "0") | PASS | all runs |
+| M3 | Key "m" toggles | PASS | all runs |
+| M4 | Mute survives reload | PASS | all runs |
+| R2 | Resize during play pauses | PASS | all runs |
+| R1 | Resize rescales canvas | PASS | all runs |
+| R2b | No auto-resume after resize | PASS | dAngle 0 |
+| R2c | Tap after resize resumes, no fling, shield kept | PASS | all runs |
+| R4 | Resize back restores size, no scroll | PASS | all runs |
+| W0 | Run starts with shield 1, chain 0 | PASS | all runs |
+| W1 | Real fling into the void is rescued | PASS | all runs (rescue, play) |
+| W2 | Rescue spends shield, resets chain | PASS | shield 0, chain 0 |
+| W3 | Rescue banner timer running | PASS | windT 1.49 |
+| W4 | Press during rescue ignored | PASS | all runs |
+| W5 | Rescue returns to orbit | PASS | all runs |
+| W6 | Second void exit ends run, reason void | PASS | all runs |
+| W7 | Game-over stats present (planets caught, longest chain) | PASS | all runs |
+| W8 | NEW BEST flag consistent with score vs best | PASS | all runs |
+| W9 | Death counter, friendly line on deaths 1-3 | PASS | all runs |
+| W10 | flingo.deaths persisted | PASS | all runs |
+| W11 | Restart from game over gives a fresh run | PASS | all runs |
+| B1 | localStorage blocked: title loads, tap plays | PASS | all runs |
+| B2 | localStorage blocked: rescue then void death | PASS | all runs |
+| B3 | localStorage blocked: best kept in memory | PASS | all runs |
+| B4 | localStorage blocked: no page errors | PASS | all runs |
+| RM1 | Reduced motion flag set | PASS | all runs |
+| RM2 | Reduced motion: no shake on catches | PASS | shakeT 0 over 3-4 catches per run |
+| RM3 | Reduced motion: no page errors | PASS | all runs |
+| C1-C3 | No page errors, console errors/warnings, failed requests across all scenarios | PASS | all runs |
+
+Not run in Regression 3 (carried from Regression 2, unchanged): AC10 60 fps on a real phone; AC12 manual playthrough; Firefox; Safari; load size re-measure (last measured 73.6 KB uncompressed, 15 JS files).
+
+### Bugs (Regression 3)
+
+No High or Medium bugs open.
+
+- Low (driver, not game): the earlier "R2-02 second wind not verified" failure was a harness timing issue. The driver tapped 20-50 ms after the title tap, and the input deduper (50 ms, by design against touch+click double fire) dropped the fling. Evidence: `flingAway dbg` log showed pointerdown received, `game.press` never called, `hitButton` null. Fixed in the driver with a 250 ms gap. The game was not changed.
+- Info (driver): the bot summary counter "rescues" reads 0 in every run. It checks orbit->rescue directly, but a rescue follows a fling. W1 covers the rescue path, so this does not affect the verdict.
+- Info: WebKit headless fps 27 (was 25-28 in Regression 2). Host measurement, not a device result.
+
+### Known limits (not blockers)
+- AC10: 60 fps on a real phone not measured.
+- Firefox and Safari (macOS and iOS) not run; iOS Safari ignores `user-scalable=no` in some versions.
+- AC12 manual playthrough (human) not run.
+- Tab hiding simulated, as in Regression 2.
+- Load size not re-measured in this pass.
