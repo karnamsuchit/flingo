@@ -309,3 +309,19 @@ test('shield is re-earned at a 3-chain, capped at 1', () => {
   assert.equal(sim.shield, 1);
   assert.equal(refills, 1);
 });
+
+test('run stats: planets caught and longest chain are tracked, survive a chain reset', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  assert.equal(sim.stats.caught, 0);
+  assert.equal(sim.stats.bestChain, 0);
+  const w = sim.world; w.ensure(20);
+  for (let i = 0; i < 4; i++) {
+    const pl = w.planets[sim.spark.planetId + 1];
+    Object.assign(sim.spark, { mode: 'fling', x: pl.x, y: pl.y, vx: 0, vy: 0, lock: 0 }); sim.camera.x = pl.x; sim.camera.y = pl.y;
+    stepSim(sim, DT, false);
+  }
+  assert.equal(sim.stats.caught, 4);
+  assert.equal(sim.stats.bestChain, 4);
+  sim.combo.chain = 0;
+  assert.equal(sim.stats.bestChain, 4);
+});

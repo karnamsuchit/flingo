@@ -39,6 +39,27 @@ function drawButtons(ctx, w, game, muted, showPause) {
   });
 }
 
+// Gold 'NEW BEST!' with a pop-in and orbiting sparkles. Reduced motion: static text, no animation.
+export function newBestPop(t) { // scale over time: overshoot then settle at 1; 0 before t=0
+  if (t <= 0) return 0;
+  const k = Math.min(1, t / 0.45);
+  const c1 = 1.70158, m = k - 1; // easeOutBack
+  return 1 + (c1 + 1) * m * m * m + c1 * m * m;
+}
+function drawNewBest(ctx, x, y, t, reduced) {
+  const s = reduced ? 1 : Math.max(0.01, newBestPop(t));
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  glowText(ctx, 'NEW BEST!', 0, 0, 30, '#ffd95a');
+  if (!reduced) {
+    ctx.fillStyle = '#fff3b0';
+    for (let i = 0; i < 8; i++) {
+      const a = t * 1.6 + (i / 8) * Math.PI * 2, r = 82 + 8 * Math.sin(t * 5 + i);
+      const px = Math.cos(a) * r * 1.3, py = Math.sin(a) * r * 0.32 - 10, sz = 2.5 + 1.5 * Math.sin(t * 7 + i * 2);
+      ctx.beginPath(); ctx.arc(px, py, Math.max(1, sz), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 function drawShield(ctx, x, y, shield, game) {
   const pulse = game.pulseT > 0 && !game.reduced ? 1 + 0.6 * Math.sin((game.pulseT / 0.6) * Math.PI) : 1;
   ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse);
@@ -91,10 +112,12 @@ export function drawUI(ctx, game, w, h, now) {
     const y = h / 2 - 70;
     text(ctx, 'GAME OVER', w / 2, y, small ? 34 : 44, '#ff8a80');
     glowText(ctx, String(game.score), w / 2, y + 66, small ? 64 : 84, '#fff');
-    if (game.newBest) glowText(ctx, 'NEW BEST!', w / 2, y + 102, 26, '#ffd95a');
+    const st = game.sim && game.sim.stats ? game.sim.stats : { caught: 0, bestChain: 0 };
+    if (game.newBest) drawNewBest(ctx, w / 2, y + 108, game.overT - C.OVER_FREEZE, game.reduced);
     else text(ctx, 'BEST ' + game.best, w / 2, y + 102, 22, 'rgba(255,255,255,0.7)');
-    text(ctx, 'seed ' + game.seed, w / 2, y + 128, 14, 'rgba(255,255,255,0.45)', 'center', 'normal');
-    if (game.friendlyOver) text(ctx, 'Almost! Let go when the dotted line points at the next planet.', w / 2, y + 150, small ? 14 : 17, 'rgba(255,233,168,0.9)', 'center', 'normal');
-    text(ctx, 'TAP to retry', w / 2, y + 176, 28, `rgba(255,255,255,${0.65 + 0.35 * Math.sin(now * 5)})`);
+    text(ctx, st.caught + (st.caught === 1 ? ' planet caught' : ' planets caught') + '  |  longest chain ' + st.bestChain, w / 2, y + 136, small ? 15 : 18, 'rgba(255,255,255,0.85)', 'center', 'normal');
+    text(ctx, 'seed ' + game.seed, w / 2, y + 160, 14, 'rgba(255,255,255,0.45)', 'center', 'normal');
+    if (game.friendlyOver) { const fs = small ? 13 : 17; text(ctx, 'Almost! Let go when the dotted line', w / 2, y + 184, fs, 'rgba(255,233,168,0.9)', 'center', 'normal'); text(ctx, 'points at the next planet.', w / 2, y + 184 + fs + 4, fs, 'rgba(255,233,168,0.9)', 'center', 'normal'); }
+    text(ctx, 'TAP to retry', w / 2, y + 232, 28, `rgba(255,255,255,${0.65 + 0.35 * Math.sin(now * 5)})`);
   }
 }

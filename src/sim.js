@@ -18,7 +18,7 @@ export function createSim({ seed, view }) {
   const sim = {
     seed, world, view: { w: view.w, h: view.h }, time: 0, dead: false, deathReason: null,
     spark: { x: q.x, y: q.y, vx: 0, vy: 0, mode: 'orbit', angle: START_ANGLE, dir: 1, orbitR: R, planetId: 0, lock: 0 },
-    combo: createCombo(), bonus: 0, forward: 0, level: 0, shield: 1, camBias: 0.4, camera: { x: 0, y: 0 },
+    combo: createCombo(), bonus: 0, forward: 0, level: 0, stats: { caught: 0, bestChain: 0 }, shield: 1, camBias: 0.4, camera: { x: 0, y: 0 },
   };
   p0.caught = true;
   snapCamera(sim);
@@ -101,6 +101,7 @@ function doCatch(sim, planet, ev) {
     e.chain = sim.combo.chain; e.mult = multiplier(sim.combo.chain);
     e.points = catchPoints(sim.combo.chain);
     sim.bonus += e.points;
+    sim.stats.caught += 1; sim.stats.bestChain = Math.max(sim.stats.bestChain, sim.combo.chain);
     if (sim.combo.chain >= SHIELD_CHAIN && sim.shield < 1) { sim.shield = 1; ev.push({ type: 'shieldrefill', x: planet.x, y: planet.y }); }
     ev.push(e);
     if (e.mult > before) ev.push({ type: 'combo', x: planet.x, y: planet.y, mult: e.mult, chain: e.chain });
