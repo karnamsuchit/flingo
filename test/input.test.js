@@ -30,3 +30,12 @@ test('keyAction accepts e.key m/M, ignores modified chords', () => {
   assert.equal(keyAction({ code: 'KeyM', ctrlKey: true, repeat: false }), null);
   assert.equal(keyAction({ code: 'KeyM', metaKey: true, repeat: false }), null);
 });
+
+test('keyAction maps KeyR to reverse, ignores repeats, arrows and chords', () => {
+  assert.equal(keyAction({ code: 'KeyR', repeat: false }), 'reverse');
+  assert.equal(keyAction({ key: 'r', repeat: false }), 'reverse');
+  assert.equal(keyAction({ code: 'KeyR', repeat: true }), null);
+  assert.equal(keyAction({ code: 'KeyR', ctrlKey: true, repeat: false }), null);
+  assert.equal(keyAction({ code: 'ArrowLeft', repeat: false }), null);
+  assert.equal(keyAction({ code: 'ArrowRight', repeat: false }), null);
+});

@@ -5,7 +5,7 @@
 //   setScene(state, paused)   call every frame. Music bed plays in title/play, ducks when paused, stops on over.
 //   setMuted(m) / isMuted() / toggleMute()  mute persists in localStorage 'flingo.muted' ('1' = muted).
 //   debugStatus()             plain snapshot for tests.
-export const NAMES = ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'];
+export const NAMES = ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill', 'flip'];
 
 const MUTE_KEY = 'flingo.muted';
 const MASTER_LEVEL = 0.5;   // headroom before the compressor
@@ -61,6 +61,8 @@ let scene = { state: 'title', paused: false };
 let starCount = 0, lastStarT = -Infinity;
 let listening = false;
 let lastCrackT = -Infinity;
+let lastFlipT = -Infinity;
+const FLIP_GAP = 0.12;
 
 function ensureContext() {
   if (ctx) return ctx;
@@ -254,6 +256,10 @@ function playNow(name, info, level) {
       tone({ at: now + 0.04, f: 150, f2: 95, type: 'sine', peak: 0.1, attack: 0.12, decay: 0.45 });
       break;
     }
+    case 'flip': // soft double tick, quiet: a light reversing click
+      tone({ at: now, f: 900, f2: 700, type: 'triangle', peak: 0.06, decay: 0.04 });
+      tone({ at: now + 0.045, f: 1200, f2: 1000, type: 'triangle', peak: 0.05, decay: 0.05 });
+      break;
     case 'crumble':
       noise({ at: now, type: 'lowpass', f1: 900, f2: 120, q: 0.7, peak: 0.35, attack: 0.02, decay: 0.7 });
       tone({ at: now, f: 90, f2: 45, peak: 0.3, decay: 0.6 });
@@ -299,6 +305,11 @@ export const audio = {
         const t = ctx.currentTime;
         if (t - lastCrackT < CRACK_GAP) return;
         lastCrackT = t;
+      }
+      if (name === 'flip') {
+        const t = ctx.currentTime;
+        if (t - lastFlipT < FLIP_GAP) return;
+        lastFlipT = t;
       }
       playNow(name, info, level);
     } catch { /* audio must never break gameplay */ }

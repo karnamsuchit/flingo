@@ -6,7 +6,7 @@ import { audio, NAMES, pentatonicHz, comboLevel } from '../src/audio.js';
 // then a fake AudioContext is installed for the unlock and music tests.
 
 test('audio exposes every game event and never throws without WebAudio', () => {
-  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crack', 'crumble', 'fling', 'gameover', 'graze', 'hit', 'refill', 'rescue', 'star']);
+  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crack', 'crumble', 'fling', 'flip', 'gameover', 'graze', 'hit', 'refill', 'rescue', 'star']);
   for (const n of NAMES) audio.play(n, { chain: 3 });
   audio.play('unknown');
   audio.play('catch', 4);
@@ -170,5 +170,26 @@ test('mute persists in localStorage and survives a reload, with storage errors s
     audio.setMuted(false);
   } finally {
     delete globalThis.localStorage;
+  }
+});
+
+test('flip cue is rate-limited', async () => {
+  globalThis.AudioContext = FakeAudioContext;
+  try {
+    const fresh = await import('../src/audio.js?flip=1');
+    fresh.audio.unlock();
+    const c = FakeAudioContext.last;
+    c.currentTime = 5;
+    fresh.audio.play('flip');
+    const v1 = fresh.audio.debugStatus().voices;
+    assert.ok(v1 > 0);
+    c.currentTime = 5.03;
+    fresh.audio.play('flip'); fresh.audio.play('flip');
+    assert.equal(fresh.audio.debugStatus().voices, v1, 'mashing is dropped');
+    c.currentTime = 5.5;
+    fresh.audio.play('flip');
+    assert.ok(fresh.audio.debugStatus().voices > v1);
+  } finally {
+    delete globalThis.AudioContext;
   }
 });

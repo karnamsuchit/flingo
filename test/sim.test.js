@@ -337,3 +337,81 @@ test('run stats: planets caught and longest chain are tracked, survive a chain r
   sim.combo.chain = 0;
   assert.equal(sim.stats.bestChain, 4);
 });
+
+import { reverseSpin } from '../src/sim.js';
+import { advanceAngle } from '../src/physics.js';
+
+test('a fresh sim has one reverse charge and zero reversals', () => {
+  const sim = createSim({ seed: 1, view: VIEW });
+  assert.equal(sim.reverseCharge, 1);
+  assert.equal(sim.stats.reversals, 0);
+});
+
+test('reverseSpin spends the charge, flips dir without moving the spark, emits flip', () => {
+  const sim = createSim({ seed: 7, view: VIEW });
+  const s = sim.spark, before = { x: s.x, y: s.y, angle: s.angle, dir: s.dir };
+  const ev = reverseSpin(sim);
+  assert.deepEqual(types(ev), ['flip']);
+  assert.equal(s.dir, -before.dir);
+  assert.equal(s.angle, before.angle);
+  assert.equal(s.x, before.x); assert.equal(s.y, before.y);
+  assert.equal(sim.stats.reversals, 1);
+  assert.equal(sim.reverseCharge, 0);
+});
+
+test('with no charge, reverseSpin does nothing and emits nothing', () => {
+  const sim = createSim({ seed: 7, view: VIEW });
+  reverseSpin(sim);
+  assert.deepEqual(reverseSpin(sim), []);
+  assert.equal(sim.spark.dir, -1);
+  assert.equal(sim.stats.reversals, 1);
+});
+
+test('after reversing, the angle travels the other way and the fling tangent flips', () => {
+  const sim = createSim({ seed: 7, view: VIEW });
+  const a0 = sim.spark.angle;
+  stepSim(sim, DT, false);
+  const fwd = sim.spark.angle - a0;
+  reverseSpin(sim);
+  const a1 = sim.spark.angle;
+  stepSim(sim, DT, false);
+  assert.ok(Math.abs((sim.spark.angle - a1) + fwd) < 1e-9, 'steps back by the same amount');
+  assert.equal(sim.spark.angle, advanceAngle(a1, -1, DT));
+  const v = tangentVel(sim.spark.angle, sim.spark.dir, 1), w = tangentVel(sim.spark.angle, -sim.spark.dir, 1);
+  assert.ok(Math.abs(v.vx + w.vx) < 1e-12 && Math.abs(v.vy + w.vy) < 1e-12);
+  assert.ok(types(stepSim(sim, DT, true)).includes('fling'));
+});
+
+test('reverseSpin does nothing in flight, rescue or when dead, and keeps the charge', () => {
+  for (const mode of ['fling', 'rescue']) {
+    const sim = createSim({ seed: 7, view: VIEW });
+    sim.spark.mode = mode;
+    assert.deepEqual(reverseSpin(sim), []);
+    assert.equal(sim.spark.dir, 1);
+    assert.equal(sim.reverseCharge, 1);
+  }
+  const sim = createSim({ seed: 7, view: VIEW });
+  sim.dead = true;
+  assert.deepEqual(reverseSpin(sim), []);
+  assert.equal(sim.reverseCharge, 1);
+});
+
+test('catching the next planet refills the charge; reversed aim still catches', () => {
+  const sim = createSim({ seed: 11, view: VIEW });
+  reverseSpin(sim);
+  assert.equal(sim.reverseCharge, 0);
+  aimAt(sim, 1);
+  const ev = run(sim, 4, (i) => i === 0);
+  assert.ok(types(ev).includes('catch'));
+  assert.equal(sim.reverseCharge, 1);
+  assert.equal(sim.stats.reversals, 1, 'refill does not reset the counter');
+});
+
+test('finishing a second-wind rescue refills the charge', () => {
+  const sim = createSim({ seed: 11, view: VIEW });
+  reverseSpin(sim);
+  Object.assign(sim.spark, { mode: 'fling', x: sim.spark.x + 5000, y: sim.spark.y + 5000, vx: 0, vy: 0 });
+  const ev = run(sim, 1.5);
+  assert.ok(types(ev).includes('rescued'));
+  assert.equal(sim.reverseCharge, 1);
+});

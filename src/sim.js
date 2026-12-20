@@ -18,7 +18,7 @@ export function createSim({ seed, view }) {
   const sim = {
     seed, world, view: { w: view.w, h: view.h }, time: 0, dead: false, deathReason: null,
     spark: { x: q.x, y: q.y, vx: 0, vy: 0, mode: 'orbit', angle: START_ANGLE, dir: 1, orbitR: R, planetId: 0, lock: 0 },
-    combo: createCombo(), bonus: 0, forward: 0, level: 0, stats: { caught: 0, bestChain: 0 }, shield: 1, camBias: 0.4, camera: { x: 0, y: 0 },
+    combo: createCombo(), bonus: 0, forward: 0, level: 0, stats: { caught: 0, bestChain: 0, reversals: 0 }, shield: 1, reverseCharge: 1, camBias: 0.4, camera: { x: 0, y: 0 },
   };
   p0.caught = true;
   snapCamera(sim);
@@ -74,9 +74,17 @@ function stepRescue(sim, dt, ev) {
   const tx = p.x + Math.cos(r.angle) * R, ty = p.y + Math.sin(r.angle) * R;
   s.x = r.fx + (tx - r.fx) * k; s.y = r.fy + (ty - r.fy) * k;
   if (r.t >= RESCUE_TIME) {
-    s.mode = 'orbit'; s.angle = r.angle; s.orbitR = R; s.rescue = null; p.age = 0;
+    s.mode = 'orbit'; s.angle = r.angle; s.orbitR = R; s.rescue = null; p.age = 0; sim.reverseCharge = 1;
     ev.push({ type: 'rescued', x: s.x, y: s.y });
   }
+}
+
+// Owner-requested spin reverse: one charge per planet orbit, refilled by the next catch or rescue. Only the sign of dir flips.
+export function reverseSpin(sim) {
+  const s = sim.spark;
+  if (sim.dead || s.mode !== 'orbit' || sim.reverseCharge < 1) return [];
+  sim.reverseCharge = 0; s.dir = -s.dir; sim.stats.reversals += 1;
+  return [{ type: 'flip', x: s.x, y: s.y }];
 }
 
 function doFling(sim, ev, forced) {
@@ -92,7 +100,7 @@ function doCatch(sim, planet, ev) {
   s.angle = Math.atan2(s.y - planet.y, s.x - planet.x);
   s.orbitR = Math.hypot(s.x - planet.x, s.y - planet.y);
   s.mode = 'orbit'; s.planetId = planet.id; s.vx = s.vy = 0; s.lock = 0;
-  sim.combo.linger = 0;
+  sim.combo.linger = 0; sim.reverseCharge = 1;
   const e = { type: 'catch', x: planet.x, y: planet.y, id: planet.id, chain: sim.combo.chain, mult: multiplier(sim.combo.chain), points: 0 };
   if (!planet.caught) {
     planet.caught = true;

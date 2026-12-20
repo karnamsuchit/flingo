@@ -1,4 +1,4 @@
-// Unified input: Space / click / tap = press. P / Esc = pause. Blur / hidden tab = pause.
+// Unified input: R = reverse spin. Space / click / tap = press. P / Esc = pause. Blur / hidden tab = pause.
 export function makeDeduper(ms) {
   let last = -Infinity;
   return (now) => { if (now - last < ms) return false; last = now; return true; };
@@ -9,10 +9,11 @@ export function keyAction(e) {
   if (e.code === 'Space') return 'press';
   if (e.code === 'KeyP' || e.code === 'Escape') return 'pause';
   if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') return 'mute';
+  if (e.code === 'KeyR' || e.key === 'r' || e.key === 'R') return 'reverse';
   return null;
 }
 
-export function createInput({ canvas, onPress, onPause, onHide, onMute }) {
+export function createInput({ canvas, onPress, onPause, onHide, onMute, onReverse }) {
   const ok = makeDeduper(50);
   const stop = (e) => e.preventDefault();
   window.addEventListener('keydown', (e) => {
@@ -21,6 +22,7 @@ export function createInput({ canvas, onPress, onPause, onHide, onMute }) {
     if (a === 'press' && ok(performance.now())) onPress(null);
     else if (a === 'pause') onPause();
     else if (a === 'mute' && onMute) onMute();
+    else if (a === 'reverse' && onReverse) onReverse();
   });
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();

@@ -1,6 +1,6 @@
 // Game state machine: title -> play (-> paused) -> over -> play. Pure: storage, audio and rand are injected.
 import { C } from './config.js';
-import { createSim, stepSim, scoreOf, setView } from './sim.js';
+import { createSim, stepSim, reverseSpin, scoreOf, setView } from './sim.js';
 import { parseSeed, randomSeed } from './rng.js';
 
 const KEY = 'flingo.best';
@@ -38,6 +38,11 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
       else if (g.state === 'play') { if (g.paused) g.resume(); else g._press = true; }
       else if (g.state === 'over' && g.overT >= C.OVER_GUARD) startRun();
     },
+    reverse() { // R key / on-screen button: only while orbiting in an active run; spent charge is a silent no-op
+      if (g.state !== 'play' || g.paused || g.sim.dead) return;
+      emit(reverseSpin(g.sim));
+    },
+    canReverse() { return g.state === 'play' && !g.paused && !g.sim.dead && g.sim.spark.mode === 'orbit' && g.sim.reverseCharge >= 1; },
     pause() { if (g.state === 'play') g.paused = true; },
     resume() { if (g.paused) { g.paused = false; g._acc = 0; } },
     togglePause() { if (g.paused) g.resume(); else g.pause(); },

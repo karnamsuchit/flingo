@@ -6,7 +6,7 @@ import { orbitPos } from '../src/physics.js';
 import { C } from '../src/config.js';
 
 const memStore = (init = {}) => { const m = { ...init }; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; };
-const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'] }; };
+const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crack', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill', 'flip'] }; };
 const mk = (opts = {}) => createGame({ storage: memStore(), view: { w: 1000, h: 600 }, audio: spyAudio(), rand: () => 0.25, ...opts });
 const frames = (g, n, dt = 1 / 60) => { for (let i = 0; i < n; i++) g.advance(dt); };
 function killNow(g) {
@@ -225,4 +225,28 @@ test('second wind plays its own rescue cue (not catch) and does not end the run'
   assert.ok(g.fx.some((e) => e.type === 'secondwind'));
   assert.ok(audio.calls.includes('rescue'));
   assert.ok(!audio.calls.includes('catch'));
+});
+
+test('game.reverse: one per planet, only during play, plays flip once, never flings or restarts', () => {
+  const audio = spyAudio();
+  const g = mk({ audio });
+  g.reverse();                                    // title
+  assert.equal(g.state, 'title');
+  assert.equal(g.sim.spark.dir, 1);
+  g.press();
+  g.reverse();
+  assert.equal(g.sim.spark.dir, -1);
+  g.reverse();                                    // spent: nothing, no tick
+  assert.equal(g.sim.spark.dir, -1);
+  assert.equal(audio.calls.filter((n) => n === 'flip').length, 1);
+  assert.equal(g._press, false, 'reversing is not a fling');
+  g.sim.reverseCharge = 1; g.pause(); g.reverse();
+  assert.equal(g.sim.spark.dir, -1, 'paused: ignored');
+  assert.equal(g.sim.reverseCharge, 1);
+  g.resume();
+  killNow(g);
+  assert.equal(g.state, 'over');
+  g.reverse();
+  assert.equal(g.sim.spark.dir, -1, 'game over: ignored');
+  assert.equal(g.state, 'over', 'reverse never restarts');
 });
