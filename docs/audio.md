@@ -17,6 +17,7 @@ Source: all sound is synthesised at runtime in `src/audio.js` (WebAudio oscillat
 | graze | short triangle tick |
 | star | sine chime; successive stars climb the C major pentatonic from C5 (resets after 3 s without a star, holds at the top) |
 | crack | warning before a break: five short bandpassed noise snaps (2-3.5 kHz) at irregular offsets plus a low 150-95 Hz sine creak; ~0.66 s; rate-limited to one per 0.8 s |
+| flip | reverse-spin tick: two quiet triangle blips (900-700 Hz then 1200-1000 Hz, 0.045 s apart, peaks 0.06/0.05); rate-limited to one per 0.12 s; silent when no charge is left (sim emits no event) |
 | crumble | low lowpass rumble + falling sine (the break itself) |
 | hit | low thud + noise crunch |
 | gameover | three falling pentatonic notes; stops the music bed |

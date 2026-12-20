@@ -37,8 +37,27 @@ createInput({
   },
   onPause: () => game.togglePause(),
   onMute: toggleMute,
+  onReverse: () => game.reverse(),
   onHide: () => game.pause(),
 });
+
+// On-screen reverse button: lives outside the canvas, so its taps never reach the fling handler.
+const revBtn = document.getElementById('reverse');
+if (revBtn) {
+  const tap = (e) => { e.preventDefault(); e.stopPropagation(); game.reverse(); revBtn.blur(); };
+  revBtn.addEventListener('pointerdown', tap);
+  revBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.detail === 0) game.reverse(); });
+  for (const t of ['touchstart', 'touchmove', 'touchend']) revBtn.addEventListener(t, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+}
+let revState = '';
+function syncReverse() {
+  if (!revBtn) return;
+  const show = game.state === 'play';
+  const st = show ? (game.canReverse() ? 'on' : 'off') : 'hidden';
+  if (st === revState) return; revState = st;
+  revBtn.hidden = st === 'hidden';
+  revBtn.setAttribute('aria-disabled', st === 'on' ? 'false' : 'true');
+}
 
 let last = performance.now();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
@@ -48,6 +67,7 @@ function frame(ts) {
   game.muted = audio.isMuted();
   game.setReducedMotion(renderer.reduced);
   audio.setScene(game.state, game.paused);
+  syncReverse();
   renderer.draw(game, ts / 1000);
   requestAnimationFrame(frame);
 }

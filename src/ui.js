@@ -79,7 +79,7 @@ export function drawUI(ctx, game, w, h, now) {
     const pulse = 0.65 + 0.35 * Math.sin(now * 4);
     text(ctx, 'TAP / SPACE to play', w / 2, h * 0.86, small ? 22 : 30, `rgba(255,255,255,${pulse})`);
     text(ctx, 'BEST ' + game.best, w / 2, h * 0.86 + 32, 16, 'rgba(255,255,255,0.6)');
-    text(ctx, 'V: shake on/off   M: mute', w / 2, h - 14, 13, 'rgba(255,255,255,0.45)', 'center', 'normal');
+    text(ctx, 'R: reverse spin   V: shake on/off   M: mute', w / 2, h - 14, 13, 'rgba(255,255,255,0.45)', 'center', 'normal');
     drawButtons(ctx, w, game, muted, false);
     return;
   }

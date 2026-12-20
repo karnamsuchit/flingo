@@ -108,3 +108,12 @@ No external libs or assets. Needs a browser with canvas, WebAudio, localStorage,
 
 ## 15. Out of scope
 Leaderboards, accounts, skins, extra modes, level editor, music tracks, localization, analytics, app-store packaging, gamepad, multiplayer, tutorial beyond section 8.
+
+## 16. Reverse spin (added 2026-12-20, owner request)
+- While the spark is orbiting (not in flight, rescue, pause, title or game over) the player can reverse the spin: only the sign of `spark.dir` flips; the angle and position do not jump. The next fling tangent flips with it, so the aim line changes.
+- Limit (owner decision): ONE reverse per planet. `sim.reverseCharge` starts at 1, is spent by a reverse and refilled by the next catch (any catch, including re-catching) and by finishing a second-wind rescue. A reverse with no charge is a silent no-op (no sound, no error).
+- Inputs: R key (arrows are not used) and a round on-screen DOM button (56 px, bottom-right, aria-label "Reverse spin"). It is outside the canvas so its taps never fling or start/restart a run. Shown only during play; dimmed with `aria-disabled="true"` when spent or mid-flight.
+- `sim.stats.reversals` counts uses; nothing new in the HUD. Title small print lists R.
+- Audio: quiet 'flip' tick, rate-limited 0.12 s.
+- Balance risk: reversing roughly doubles the aim options per planet and may make the game easier, especially against timed hazards. The charge limit is the mitigation. Not play-tested by a human.
+- Fairness: existing fuzz tests already cover both spin directions (reachableAngles for dir 1 and -1), so no change was needed there.

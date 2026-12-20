@@ -17,6 +17,7 @@ Live play: [FILL: live-play link, not deployed yet]
 |---|---|
 | Space / mouse click / touch tap | Fling (while orbiting). Also starts and restarts a run. |
 | P or Esc | Pause. Any input resumes from the "tap to resume" overlay. |
+| R or the round Reverse button (bottom-right) | Reverse the orbit spin (clockwise <-> counter-clockwise) while orbiting. One reverse per planet; it refills when you catch the next planet. The fling direction flips with it. |
 | M | Mute / unmute (saved in localStorage) |
 | V | Toggle screen shake (saved in localStorage) |
 
