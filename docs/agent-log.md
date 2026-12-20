@@ -69,3 +69,9 @@ Files: src/sim.js (one else-if branch in the orbit step: emit 'crack' once per p
 Decisions: trigger lives in sim.js as an event so the state machine stays pure; rate limit lives in audio.js (playback concern) and a per-planet flag in sim (so a warning emits once, not every frame). Not touched: trajectory, star placement, crumble timing (CRUMBLE_WARN stays 1.5 s).
 Results: `node --test` 112 pass, 0 fail (was 109; +1 audio, +1 sim, +1 game).
 Unsure: nobody has heard it. Mix levels (ticks peak 0.2, creak 0.1) were set by comparison with the other cues, not measured. The "near planet" part of the brief collapses to the orbited planet because other planets' age does not advance.
+
+## 2026-12-20 gd-gameplay-programmer: "planets sometimes spawn so it is impossible to move" (diagnosis, no behaviour change)
+Could not reproduce a generator state with no way forward. Added test/solvability.test.js (fuzz, 5000 seeds x 36 planets, plus a perfect-aim bot) and changed no source.
+Numbers: 0 unreachable gaps in 185000 gap-dirs; 0 planet overlaps; every launch window >= 6 contiguous 5-degree samples (30 deg, about 0.2 s at L12, ~0.5 s at L0); worst wait for the window to open 2.25 s vs crumble 2.6 s at L12 (margin 0.35 s); bot clears 30 planets on 300 seeds in 1000x600, 1000x2051 (portrait) and 2133x600 views once timed hazards are removed.
+Closest things to the report (all design tightness, not unsolvable): at L12 a launch window is only ~0.2 s wide and crumble leaves one orbit, so a human can miss it; timed asteroids/comets block the only launch moment in about 1.9% (max 16%) of start-angle/phase combos at L12 (0.3-1% at L3-L11), no gap is blocked permanently; the 30-attempt fallback planet fires in ~0.7% of gaps (still reachable).
+Decisions: no fix, because a fix would change difficulty feel with nothing proven broken. Unsure: the owner may mean the narrow L12 window or an asteroid at the wrong moment; asked him for seed/planet number if it recurs.
