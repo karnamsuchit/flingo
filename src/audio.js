@@ -5,7 +5,7 @@
 //   setScene(state, paused)   call every frame. Music bed plays in title/play, ducks when paused, stops on over.
 //   setMuted(m) / isMuted() / toggleMute()  mute persists in localStorage 'flingo.muted' ('1' = muted).
 //   debugStatus()             plain snapshot for tests.
-export const NAMES = ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo'];
+export const NAMES = ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'];
 
 const MUTE_KEY = 'flingo.muted';
 const MASTER_LEVEL = 0.5;   // headroom before the compressor
@@ -264,6 +264,18 @@ function playNow(name, info, level) {
       tone({ at: now + 0.06, f: pentatonicHz(step + 2), type: 'triangle', peak: 0.18, decay: 0.2 });
       break;
     }
+    case 'rescue': {
+      // second wind: soft rising swell (0.6 s, matches the ease back into orbit), distinct from the catch ping
+      tone({ at: now, f: 196, f2: 392, type: 'sine', peak: 0.2, attack: 0.15, decay: 0.55 });
+      tone({ at: now + 0.08, f: 294, f2: 588, type: 'triangle', peak: 0.1, attack: 0.15, decay: 0.55 });
+      noise({ at: now, f1: 400, f2: 2400, q: 0.6, peak: 0.05, attack: 0.2, decay: 0.45 });
+      break;
+    }
+    case 'refill':
+      // shield recharged: two quick high blips
+      tone({ at: now, f: 1320, peak: 0.12, decay: 0.07 });
+      tone({ at: now + 0.08, f: 1760, peak: 0.12, decay: 0.12 });
+      break;
     default:
       break;
   }

@@ -79,7 +79,8 @@ export function createGame({ storage = null, view, audio = null, seedParam = nul
       g.fx.push(e);
       if (e.type === 'secondwind') g.windT = 1.5;
       if (e.type === 'shieldrefill') g.pulseT = 0.6;
-      if (e.type === 'secondwind' && audio) { audio.play('catch', e); continue; }
+      if (audio && e.type === 'secondwind') { audio.play('rescue', e); continue; }
+      if (audio && e.type === 'shieldrefill') { audio.play('refill', e); continue; }
       if (audio && audio.NAMES && audio.NAMES.includes(e.type)) audio.play(e.type, e);
       else if (audio && !audio.NAMES && e.type !== 'chainlost') audio.play(e.type, e);
     }

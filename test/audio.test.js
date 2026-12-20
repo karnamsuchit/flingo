@@ -6,7 +6,7 @@ import { audio, NAMES, pentatonicHz, comboLevel } from '../src/audio.js';
 // then a fake AudioContext is installed for the unlock and music tests.
 
 test('audio exposes every game event and never throws without WebAudio', () => {
-  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crumble', 'fling', 'gameover', 'graze', 'hit', 'star']);
+  assert.deepEqual([...NAMES].sort(), ['catch', 'combo', 'crumble', 'fling', 'gameover', 'graze', 'hit', 'refill', 'rescue', 'star']);
   for (const n of NAMES) audio.play(n, { chain: 3 });
   audio.play('unknown');
   audio.play('catch', 4);

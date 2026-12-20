@@ -6,7 +6,7 @@ import { orbitPos } from '../src/physics.js';
 import { C } from '../src/config.js';
 
 const memStore = (init = {}) => { const m = { ...init }; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; };
-const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo'] }; };
+const spyAudio = () => { const calls = []; return { calls, play: (n, o) => calls.push(n), NAMES: ['fling', 'catch', 'graze', 'star', 'crumble', 'hit', 'gameover', 'combo', 'rescue', 'refill'] }; };
 const mk = (opts = {}) => createGame({ storage: memStore(), view: { w: 1000, h: 600 }, audio: spyAudio(), rand: () => 0.25, ...opts });
 const frames = (g, n, dt = 1 / 60) => { for (let i = 0; i < n; i++) g.advance(dt); };
 function killNow(g) {
@@ -153,6 +153,20 @@ test('events reach the audio hook: catch, star, combo path via real play', () =>
   assert.ok(audio.calls.includes('catch'));
 });
 
+test('shield refill plays the refill cue', () => {
+  const audio = spyAudio();
+  const g = mk({ audio });
+  g.press();
+  g.fx.length = 0;
+  // inject through the same emit path: a refill event from the sim
+  g.sim.shield = 0; g.sim.combo.chain = 2;
+  const p = g.sim.world.planets[1]; p.caught = false; g.sim.world.ensure(8);
+  Object.assign(g.sim.spark, { mode: 'fling', x: p.x, y: p.y, vx: 0, vy: 0, lock: 0 }); g.sim.camera.x = p.x; g.sim.camera.y = p.y;
+  frames(g, 2);
+  assert.ok(g.fx.some((e) => e.type === 'shieldrefill'));
+  assert.ok(audio.calls.includes('refill'));
+});
+
 test('resizing the view during play pauses; same size does not; title unaffected', () => {
   const g = mk();
   g.setView(900, 520);
@@ -188,7 +202,7 @@ test('death count survives storage failure', () => {
   assert.equal(g.friendlyOver, true);
 });
 
-test('second wind plays the catch cue and does not end the run', () => {
+test('second wind plays its own rescue cue (not catch) and does not end the run', () => {
   const audio = spyAudio();
   const g = mk({ audio });
   g.press();
@@ -196,5 +210,6 @@ test('second wind plays the catch cue and does not end the run', () => {
   frames(g, 2);
   assert.equal(g.state, 'play');
   assert.ok(g.fx.some((e) => e.type === 'secondwind'));
-  assert.ok(audio.calls.includes('catch'));
+  assert.ok(audio.calls.includes('rescue'));
+  assert.ok(!audio.calls.includes('catch'));
 });

@@ -24,6 +24,6 @@ sim.shield (1 at start) rescues the first void exit (src/sim.js tryRescue, spark
 - Fixed timestep C.DT = 1/120; frame dt clamped to 50 ms. Movement is always dt-based.
 - Determinism: all randomness in world gen goes through the seeded RNG in strict order. Never use Math.random in src/sim.js, world.js or physics.js (render particles may).
 - State resets in init()/createSim(); a new run builds a fresh sim.
-- Audio: game.js calls audio.play(name, info) for fling, catch, graze, star, crumble, hit, gameover, combo. Replace the stub in src/audio.js.
+- Audio: game.js calls audio.play(name, info) for fling, catch, graze, star, crumble, hit, gameover, combo, rescue (second wind), refill (shield back). Replace the stub in src/audio.js.
 - Only .js/.html/.css files ship; no network requests.
 - Git: small commits, plain messages, no AI attribution lines.
